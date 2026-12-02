@@ -23,7 +23,7 @@ export default function SettingsPage() {
       {tab === 'members' && <Members />}
       {tab === 'branches' && <Branches />}
       {tab === 'audit' && <Audit />}
-      {tab === 'account' && <Account />}
+      {tab === 'account' && <><Account /><Devices /></>}
     </div>
   );
 }
@@ -75,8 +75,38 @@ function Account() {
       {done && <div className="alert ok">تم تغيير كلمة المرور</div>}
       <label className="field">كلمة المرور الحالية<input {...bind('current_password')} type="password" autoComplete="current-password" dir="ltr" /></label>
       <label className="field">كلمة المرور الجديدة <span className="muted">(8 أحرف على الأقل)</span><input {...bind('new_password')} type="password" autoComplete="new-password" dir="ltr" minLength={8} required /></label>
+      <p className="muted" style={{ margin: 0 }}>بعد التغيير تُغلق جلساتك على الأجهزة الأخرى في كل الشركات.</p>
       <div><button className="primary" disabled={busy}>حفظ</button></div>
     </form>
+  );
+}
+
+interface Device { id: string; started_at: string; last_active_at: string; user_agent: string | null; ip: string | null; current: boolean }
+/** Session and device management: the user's signed-in devices in this company. */
+function Devices() {
+  const list = useLoad(() => api<{ data: Device[] }>('/auth/sessions').then((r) => r.data));
+  const act = useAction();
+  const end = (id: string) => act.run(async () => { await api(`/auth/sessions/${id}`, { method: 'DELETE' }); await list.reload(); });
+  const endOthers = () => act.run(async () => { await api('/auth/sessions/end-others', { method: 'POST' }); await list.reload(); });
+  const others = (list.data ?? []).filter((d) => !d.current).length;
+  return (
+    <div className="card form" style={{ maxWidth: 720 }}>
+      <h2>الأجهزة المتصلة</h2>
+      <ErrorBox error={list.error ?? act.error} />
+      {list.loading && !list.data ? <p className="muted">جارٍ التحميل…</p> : list.data?.length === 0 ? <Empty>لا توجد جلسات نشطة.</Empty> : (
+        <div className="tbl-wrap"><table>
+          <thead><tr><th>الجهاز</th><th>بدأت</th><th>آخر نشاط</th><th></th></tr></thead>
+          <tbody>{list.data?.map((d) => (
+            <tr key={d.id}>
+              <td style={{ maxWidth: 260, overflowWrap: 'anywhere' }}><span dir="ltr" className="num">{(d.user_agent ?? 'غير معروف').slice(0, 80)}</span>{d.ip && <div className="muted num" dir="ltr">{d.ip}</div>}</td>
+              <td className="num">{dt(d.started_at)}</td><td className="num">{dt(d.last_active_at)}</td>
+              <td>{d.current ? <Badge tone="success">هذا الجهاز</Badge> : <button className="small" disabled={act.busy} onClick={() => end(d.id)}>تسجيل خروج</button>}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {others > 0 && <div><button disabled={act.busy} onClick={endOthers}>تسجيل الخروج من كل الأجهزة الأخرى ({others})</button></div>}
+    </div>
   );
 }
 
@@ -228,15 +258,45 @@ function Branches() {
 const ACTION_AR: Record<string, string> = {
   'task.created': 'إنشاء مهمة', 'task.updated': 'تعديل مهمة', 'invoice.issued': 'إصدار فاتورة', 'invoice.voided': 'إلغاء فاتورة', 'payment.created': 'تسجيل دفعة',
   'payment.reversed': 'عكس دفعة', 'member.added': 'إضافة مستخدم', 'member.updated': 'تعديل مستخدم', 'member.revoked': 'سحب وصول', 'contract.activate': 'تفعيل عقد',
+  'branch.created': 'إنشاء فرع', 'branch.updated': 'تعديل فرع', 'legal_entity.created': 'إنشاء كيان قانوني',
 };
+interface AuditRow { id: string; actor_type: string; actor_id: string | null; action: string; target_type: string; target_id: string | null; at: string }
+const AUDIT_FILTERS: [string, string][] = [['', 'كل العمليات'], ['task.', 'المهام'], ['invoice.', 'الفواتير'], ['payment.', 'الدفعات'], ['member.', 'المستخدمون'],
+  ['contract.', 'العقود'], ['branch.', 'الفروع'], ['legal_entity.', 'الكيانات']];
+/** Full audit history: filter by kind and period, newest first, "more" pages back without a 200-row ceiling. */
 function Audit() {
-  const list = useLoad(() => api<{ data: { id: string; actor_type: string; action: string; target_type: string; at: string }[] }>('/audit-log').then((r) => r.data));
+  const { f, bind } = useForm({ action: '', from: '', to: '' });
+  const [rows, setRows] = useState<AuditRow[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const act = useAction();
+  const query = (before?: string | null) => {
+    const q = new URLSearchParams({ limit: '100' });
+    if (f.action) q.set('action', f.action);
+    if (f.from) q.set('from', new Date(`${f.from}T00:00:00`).toISOString());
+    if (f.to) q.set('to', new Date(new Date(`${f.to}T00:00:00`).getTime() + 86400e3).toISOString());
+    if (before) q.set('before', before);
+    return api<{ data: AuditRow[]; next_cursor: string | null }>(`/audit-log?${q}`);
+  };
+  const load = (more = false) => act.run(async () => {
+    const r = await query(more ? cursor : null);
+    setRows((p) => (more ? [...p, ...r.data] : r.data));
+    setCursor(r.next_cursor);
+  });
+  const first = useLoad(() => query().then((r) => { setRows(r.data); setCursor(r.next_cursor); return true; }));
   return <>
-    <ErrorBox error={list.error} />
-    <p className="muted" style={{ margin: 0 }}>آخر 200 عملية حساسة.</p>
-    <div className="tbl-wrap"><table>
-      <thead><tr><th>الوقت</th><th>العملية</th><th>العنصر</th></tr></thead>
-      <tbody>{list.data?.map((r) => <tr key={r.id}><td className="num">{dt(r.at)}</td><td>{ACTION_AR[r.action] ?? <span className="num">{r.action}</span>}</td><td className="num">{r.target_type}</td></tr>)}</tbody>
-    </table></div>
+    <ErrorBox error={first.error ?? act.error} />
+    <form className="row" onSubmit={(e) => { e.preventDefault(); void load(); }}>
+      <select {...bind('action')} style={{ width: 'auto' }}>{AUDIT_FILTERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      <label className="row">من<input {...bind('from')} type="date" style={{ width: 'auto' }} /></label>
+      <label className="row">إلى<input {...bind('to')} type="date" style={{ width: 'auto' }} /></label>
+      <button disabled={act.busy}>بحث</button>
+    </form>
+    {first.loading && rows.length === 0 ? <p className="muted">جارٍ التحميل…</p> : rows.length === 0 ? <Empty>لا توجد عمليات مطابقة.</Empty> : (
+      <div className="tbl-wrap"><table>
+        <thead><tr><th>الوقت</th><th>العملية</th><th>العنصر</th></tr></thead>
+        <tbody>{rows.map((r) => <tr key={r.id}><td className="num">{dt(r.at)}</td><td>{ACTION_AR[r.action] ?? <span className="num">{r.action}</span>}</td><td className="num">{r.target_type}</td></tr>)}</tbody>
+      </table></div>
+    )}
+    {cursor && <div><button disabled={act.busy} onClick={() => void load(true)}>عرض المزيد</button></div>}
   </>;
 }

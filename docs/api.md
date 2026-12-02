@@ -790,3 +790,26 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 
 رموز الرفض: `litres_required`، `over_capacity`، `more_than_loaded`، `receiver_required`.
 
+
+
+## الجلسات والأجهزة (Phase 1)
+
+| الطلب | الوصف |
+|---|---|
+| `GET /v1/auth/sessions` | أجهزة المستخدم في الشركة الحالية: `id` (عائلة الجلسة)، `started_at`، `last_active_at`، `user_agent`، `ip`، `current` |
+| `DELETE /v1/auth/sessions/:id` | إنهاء جهاز من أجهزة المستخدم نفسه (204، أو 404 لغير ذلك). الـ access token لذلك الجهاز يُرفض في طلبه التالي |
+| `POST /v1/auth/sessions/end-others` | إنهاء كل الأجهزة الأخرى في الشركة → `{ ended }` |
+| `POST /v1/auth/password/change` | يُنهي الأجهزة الأخرى في كل الشركات ويبقي الحالي |
+| `POST /v1/auth/password/reset` | يُنهي كل الأجهزة |
+
+الـ access token يحمل `sid` (عائلة الجلسة). التدوير (`/refresh`) يبقي العائلة نفسها.
+
+## حدود الطلبات
+
+مسارات `login`, `register`, `otp/request`, `otp/verify`, `password/forgot`, `password/reset`, `refresh`, `token` محدودة لكل IP ولكل حساب. التجاوز → `429` مع `Retry-After`.
+الضبط: `RATE_LIMIT_<RULE>="<count>/<seconds>"` أو `off` (القواعد في `apps/api/src/common/rate-limit.ts`). `RATE_LIMIT_DISABLED=1` لاختبارات المتصفح فقط.
+
+## سجل التدقيق
+
+`GET /v1/audit-log?action=&target_type=&target_id=&actor_id=&from=&to=&limit=&before=` (صلاحية `members:read`).
+`action` مطابقة تامة أو بادئة تنتهي بنقطة (`invoice.`). `limit` من 1 إلى 500 (افتراضيًا 200). الرد `{ data, next_cursor }`؛ أرسل `next_cursor` كـ `before` للصفحة التالية.

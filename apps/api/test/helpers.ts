@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { configureHttp } from '../src/http';
 
 export const hasDb = !!process.env.DATABASE_URL;
 
@@ -13,6 +14,7 @@ export async function createApp(): Promise<INestApplication> {
   process.env.OTP_MAX_PER_HOUR = '1000';
   const mod = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = mod.createNestApplication();
+  configureHttp(app);
   await app.init();
   return app;
 }

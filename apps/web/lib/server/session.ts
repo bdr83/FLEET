@@ -27,6 +27,20 @@ export function setUserToken(res: NextResponse, token: string) {
   setCookie(res, COOKIE.user, token, USER_MAX_AGE);
 }
 
+/**
+ * The browser's address and user agent, passed on to the API so its per-IP login limits and the
+ * "your devices" list see the real client, not this server. The API trusts X-Forwarded-For only
+ * from private-network hops (TRUST_PROXY), and reads the right-most public address.
+ */
+export function clientHeaders(req: { headers: Headers }): Record<string, string> {
+  const h: Record<string, string> = {};
+  const xff = req.headers.get('x-forwarded-for');
+  if (xff) h['x-forwarded-for'] = xff.slice(0, 500);
+  const ua = req.headers.get('user-agent');
+  if (ua) h['user-agent'] = ua.slice(0, 300);
+  return h;
+}
+
 export async function callApi(path: string, init: { method?: string; token?: string; body?: unknown; headers?: Record<string, string> } = {}) {
   return fetch(`${API_URL}${path}`, {
     method: init.method ?? 'GET',
@@ -47,12 +61,12 @@ export async function callApi(path: string, init: { method?: string; token?: str
  * [تخمين] with several web instances, put a shared cache (Redis) here or use sticky sessions.
  */
 const inflight = new Map<string, { at: number; p: Promise<{ access_token: string; refresh_token: string } | null> }>();
-export function refreshOnce(refreshToken: string) {
+export function refreshOnce(refreshToken: string, headers?: Record<string, string>) {
   const now = Date.now();
   for (const [k, v] of inflight) if (now - v.at > 30_000) inflight.delete(k);
   const hit = inflight.get(refreshToken);
   if (hit) return hit.p;
-  const p = callApi('/v1/auth/refresh', { method: 'POST', body: { refresh_token: refreshToken } })
+  const p = callApi('/v1/auth/refresh', { method: 'POST', body: { refresh_token: refreshToken }, headers })
     .then(async (r) => (r.ok ? ((await r.json()) as { access_token: string; refresh_token: string }) : null))
     .catch(() => null);
   inflight.set(refreshToken, { at: now, p });

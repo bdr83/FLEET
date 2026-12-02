@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { callApi, clearCookie, COOKIE, csrfOk, setSession, setUserToken } from '@/lib/server/session';
+import { callApi as rawCallApi, clearCookie, clientHeaders, COOKIE, csrfOk, setSession, setUserToken } from '@/lib/server/session';
 
 /**
  * Login flow without exposing tokens to the browser:
@@ -9,6 +9,8 @@ import { callApi, clearCookie, COOKIE, csrfOk, setSession, setUserToken } from '
 export async function POST(req: NextRequest, ctx: { params: Promise<{ action: string }> }) {
   if (!csrfOk(req)) return NextResponse.json({ message: 'missing csrf header' }, { status: 403 });
   const { action } = await ctx.params;
+  const fwd = clientHeaders(req);
+  const callApi = (path: string, init: Parameters<typeof rawCallApi>[1] = {}) => rawCallApi(path, { ...init, headers: { ...fwd, ...init?.headers } });
   const body = await req.json().catch(() => ({}));
   const pass = async (r: Response) => NextResponse.json(await r.json().catch(() => ({})), { status: r.status });
 

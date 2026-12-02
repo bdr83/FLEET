@@ -43,7 +43,7 @@ export class TenantsController {
       const mId = randomUUID();
       await c.query(`INSERT INTO org.membership (id, tenant_id, user_id, role_id) VALUES ($1,$2,$3,$4)`, [mId, tenantId, u.sub, OWNER_ROLE]);
       await audit(c, { tenantId, actorId: u.sub, action: 'tenant.created', targetType: 'tenant', targetId: tenantId, after: { name, country, packs } });
-      const tokens = await this.sessions.issue(c, tenantId, u.sub, ua);
+      const tokens = await this.sessions.issue(c, tenantId, u.sub, { ip: (req as { ip?: string }).ip, userAgent: ua });
       return { tenant: { id: tenantId, name, status: 'trial' }, legal_entity_id: leId, ...tokens };
     });
   }

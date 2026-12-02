@@ -190,6 +190,10 @@ import { auth, createApp, hasDb, joinAs, login, newPhone, onboard } from './help
       await request(http).get('/v1/me').set(auth(r1.body.access_token)).expect(200);
       await request(http).post('/v1/auth/refresh').send({ refresh_token: s.refresh_token }).expect(401); // reuse
       await request(http).post('/v1/auth/refresh').send({ refresh_token: r1.body.refresh_token }).expect(401); // family revoked
+      // Reuse means a stolen token: every device of this user in the company is signed out at once, access tokens too.
+      await request(http).get('/v1/me').set(auth(r1.body.access_token)).expect(401);
+      await request(http).get('/v1/me').set(auth(A.access_token)).expect(401);
+      A = { ...A, ...(await joinAs(app, A.tenant.id, A.phone)) };
     });
     it('a forged tenant prefix on a refresh token fails', async () => {
       const s = await joinAs(app, A.tenant.id, A.phone);
