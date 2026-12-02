@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — security batch B (branch scope)
+- Branch scope enforced by PostgreSQL row-level security on every table with `branch_id` (tasks, vehicles, workers, rental agreements); every screen, including sector screens, inherits it. Migration `0045_branch_scope`.
+
 ## Unreleased — Phase 0 audit + security batch A
 - Audit docs in `docs/audit/` (system audit, feature matrix with sector readiness, architecture, roadmap, acceptance criteria, progress log).
 - Rate limits per client IP and per account on login, register, OTP, password reset, refresh and company token (429 + Retry-After, tunable with `RATE_LIMIT_<RULE>`).

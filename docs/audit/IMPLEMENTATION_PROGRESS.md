@@ -2,7 +2,8 @@
 
 | التاريخ | الدفعة | الفرع / PR | النتيجة |
 |---|---|---|---|
-| 2026-12-02 | Phase 0 + أمان A | `claude/project-thread-vgmz9z` | انظر أدناه |
+| 2026-12-02 | Phase 0 + أمان A | `claude/project-thread-vgmz9z` (PR #39) | انظر أدناه |
+| 2026-12-02 | أمان B: نطاق الفرع | `claude/branch-scope` | انظر أدناه |
 
 ## 2026-12-02 — Phase 0 + أمان A
 
@@ -33,3 +34,16 @@
   `DROP FUNCTION auth.end_user_sessions(uuid,uuid,text); ALTER TABLE org.session DROP COLUMN family_id, DROP COLUMN ended_at, DROP COLUMN end_reason, DROP COLUMN ip; DELETE FROM public.schema_migrations WHERE version='0044_session_security';`
 
 **معروف ومتبقٍ** — انظر `DEVELOPMENT_ROADMAP.md` الدفعات 2 فما بعد. أهمها S7 (نطاق الفرع في القطاعات).
+
+## 2026-12-02 — أمان B: نطاق الفرع (S7)
+
+**ما تغيّر**
+- `db/migrations/0045_branch_scope.sql`: دالة `core.branch_visible` وسياسة RLS تقييدية `branch_scope` (USING و WITH CHECK) على كل جدول فيه `branch_id`: `ops.task`, `fleet.asset`, `workforce.worker`, `ops.rental_agreement`. الصفوف بلا فرع تبقى ظاهرة (نفس قاعدة المهام والتقارير السابقة).
+- `DbService.withTenant` يضبط `app.branch_ids` من نطاق العضوية في كل طلب.
+- النتيجة: كل شاشة تمر عبر المهام أو المركبات أو العمال (ومنها شاشات القطاعات الـ 25) ترث القيد دون تعديل كل controller. وصفحة المهمة الواحدة `GET /v1/tasks/:id` التي لم تكن تفلتر بالفرع صارت مقيدة.
+
+**الاختبارات**: `test/branch-scope.e2e.spec.ts` (5): 4 منها تفشل بدون القيد وتمر معه. API كاملًا 481 PASS، 12 SKIP. DB 70/70 على قاعدة جديدة. متصفح smoke/delivery/internal/distribution/concrete PASS.
+
+**متبقٍ**: بيانات القطاعات غير المرتبطة بمهمة أو مركبة (مواقع العملاء، المسارات، قوائم الأصناف) على مستوى الكيان القانوني؛ والقطاعات تُنشئ مهامها بلا فرع (يُضبط لاحقًا من صفحة المهمة). حقل فرع في نماذج القطاعات = دفعة لاحقة.
+
+**التراجع**: `DROP POLICY branch_scope ON ops.task; DROP POLICY branch_scope ON fleet.asset; DROP POLICY branch_scope ON workforce.worker; DROP POLICY branch_scope ON ops.rental_agreement; DROP FUNCTION core.branch_visible(uuid); DELETE FROM public.schema_migrations WHERE version='0045_branch_scope';`
