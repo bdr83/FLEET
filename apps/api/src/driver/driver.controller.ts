@@ -48,6 +48,7 @@ import { markScan, reportIncident, securityFinish } from '../sectors/security/se
 import * as utilities from '../sectors/utilities/utilities';
 import { utilitiesFinish, utilitiesStage } from '../sectors/utilities/utilities.controller';
 import { markStudent, schoolFinish } from '../sectors/school/school.controller';
+import { preTripMissing } from '../maint/inspections.controller';
 import { addReading, parseProof, ProofIn, routeOut, routeStage, stopProof } from '../sectors/distribution/distribution.controller';
 
 /** Stage codes and failure reasons of every pack; each op is checked against its own task's pack when applied. */
@@ -234,6 +235,7 @@ export class DriverController {
         if (!asset) throw new NotFoundException('vehicle not found');
         if (asset.status === 'out_of_service' || asset.status === 'retired') throw new ConflictException(`vehicle is ${asset.status}`);
         if (odo !== null && asset.odometer_km !== null && odo < asset.odometer_km) throw new BadRequestException('odometer is below the last reading');
+        if (await preTripMissing(c, assetId)) throw new ConflictException('pre_trip_inspection_required');
       }
       const id = randomUUID();
       await c.query('SAVEPOINT s');

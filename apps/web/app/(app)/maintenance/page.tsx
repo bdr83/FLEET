@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { DefectsTab, InspectionsTab } from '@/components/inspections';
 import { api } from '@/lib/api';
 import { day, money, WO_KIND, WO_STATUS } from '@/lib/format';
 import { can, useMe } from '@/components/me';
@@ -11,11 +12,13 @@ interface Due { plan_id: string; name: string; asset_id: string; plate_no: strin
 interface Wo { id: string; number: string; asset_id: string; plate_no: string | null; kind: string; status: string; out_of_service: boolean; description: string | null; vendor: string | null; opened_at: string; total_cost: string }
 interface Plan { id: string; asset_id: string; plate_no: string | null; name: string; interval_km: number | null; interval_days: number | null; last_done_km: number | null; last_done_on: string | null; active: boolean }
 
-type Tab = 'due' | 'orders' | 'plans';
+type Tab = 'due' | 'defects' | 'inspections' | 'orders' | 'plans';
+const TABS: Tab[] = ['due', 'defects', 'inspections', 'orders', 'plans'];
 
 export default function MaintenancePage() {
   const me = useMe();
-  const [tab, setTab] = useState<Tab>('due');
+  const q = (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null) as Tab | null;
+  const [tab, setTab] = useState<Tab>(q && TABS.includes(q) ? q : 'due');
   const write = can(me, 'fleet:write');
   const [opening, setOpening] = useState<{ asset_id?: string; plan_id?: string; kind?: string; description?: string } | null>(null);
   const router = useRouter();
@@ -25,8 +28,10 @@ export default function MaintenancePage() {
         <h1>الصيانة</h1>
         {write && <button className="primary" onClick={() => setOpening({})}>فتح أمر عمل</button>}
       </div>
-      <Tabs<Tab> tabs={[['due', 'المستحقة'], ['orders', 'أوامر العمل'], ['plans', 'خطط الصيانة الوقائية']]} value={tab} onChange={setTab} />
+      <Tabs<Tab> tabs={[['due', 'المستحقة'], ['defects', 'العيوب والإصلاح'], ['inspections', 'الفحوصات'], ['orders', 'أوامر العمل'], ['plans', 'خطط الصيانة الوقائية']]} value={tab} onChange={setTab} />
       {tab === 'due' && <DueList onOpen={write ? (d) => setOpening({ asset_id: d.asset_id, plan_id: d.plan_id, kind: 'preventive', description: d.name }) : undefined} />}
+      {tab === 'defects' && <DefectsTab />}
+      {tab === 'inspections' && <InspectionsTab />}
       {tab === 'orders' && <Orders />}
       {tab === 'plans' && <Plans write={write} />}
       {opening && <OpenWo init={opening} onClose={() => setOpening(null)} onDone={(id) => router.push(`/maintenance/${id}`)} />}

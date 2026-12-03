@@ -14,6 +14,40 @@ const WO_COLS = `w.id, w.number, w.asset_id, a.plate_no, w.plan_id, w.kind, w.st
   (SELECT COALESCE(sum(amount), 0)::text FROM maint.work_order_line l WHERE l.work_order_id = w.id) AS total_cost`;
 const WO_KINDS = ['preventive', 'corrective', 'inspection', 'accident'] as const;
 
+/**
+ * Opens a work order numbered per legal entity and year. out_of_service takes the vehicle off the road until it is closed.
+ * Shared by the work-order screen and the defect workflow (approving a defect opens a corrective order).
+ */
+export async function openWorkOrder(c: PoolClient, tenantId: string, userId: string,
+  o: { assetId: string; kind: (typeof WO_KINDS)[number]; planId?: string | null; description?: string | null; vendor?: string | null; odometerKm?: number | null; outOfService: boolean }) {
+  const asset = (await c.query('SELECT legal_entity_id, status FROM fleet.asset WHERE id = $1 FOR UPDATE', [o.assetId])).rows[0];
+  if (!asset) throw new BadRequestException('unknown asset_id');
+  if (asset.status === 'retired') throw new ConflictException('vehicle is retired');
+  if (o.planId && !(await c.query('SELECT 1 FROM maint.plan WHERE id = $1 AND asset_id = $2', [o.planId, o.assetId])).rowCount) throw new BadRequestException('plan is for another vehicle');
+  // the lock serialises concurrent openings so numbers never repeat
+  await c.query("SELECT pg_advisory_xact_lock(hashtext($1 || ':work_order'))", [asset.legal_entity_id]);
+  const seq = (await c.query("SELECT count(*)::int + 1 AS n FROM maint.work_order WHERE legal_entity_id = $1 AND opened_at >= date_trunc('year', now())", [asset.legal_entity_id])).rows[0].n;
+  const id = randomUUID();
+  const number = `WO-${new Date().getUTCFullYear()}-${String(seq).padStart(5, '0')}`;
+  try {
+    await c.query(
+      `INSERT INTO maint.work_order (id, tenant_id, legal_entity_id, asset_id, plan_id, number, kind, out_of_service, description, vendor, odometer_km, opened_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [id, tenantId, asset.legal_entity_id, o.assetId, o.planId ?? null, number, o.kind, o.outOfService, o.description ?? null, o.vendor ?? null, o.odometerKm ?? null, userId]);
+  } catch (e) { return pgToHttp(e); }
+  if (o.outOfService) await c.query(`UPDATE fleet.asset SET status = 'out_of_service' WHERE id = $1`, [o.assetId]);
+  return id;
+}
+
+/** Back on the road when nothing holds the vehicle: no open order that took it off, no open critical defect. */
+export async function returnToService(c: PoolClient, assetId: string, exceptWorkOrder: string | null = null) {
+  await c.query(
+    `UPDATE fleet.asset SET status = 'available' WHERE id = $1 AND status = 'out_of_service'
+        AND NOT EXISTS (SELECT 1 FROM maint.work_order x WHERE x.asset_id = $1 AND x.id IS DISTINCT FROM $2::uuid AND x.out_of_service AND x.status IN ('open','in_progress'))
+        AND NOT EXISTS (SELECT 1 FROM maint.defect d WHERE d.asset_id = $1 AND d.severity = 'critical' AND d.status IN ('open','assessed','approved','repaired'))`,
+    [assetId, exceptWorkOrder]);
+}
+
 /** Preventive maintenance plans, due alerts and work orders (with cost lines). */
 @Controller('v1')
 @UseGuards(AuthGuard)
@@ -126,22 +160,7 @@ export class MaintenanceController {
     const odo = v.int(b?.odometer_km, 'odometer_km', 0, 10_000_000);
     const oos = b?.out_of_service === true;
     return this.db.withTenant(a, async (c) => {
-      const asset = (await c.query('SELECT legal_entity_id, status FROM fleet.asset WHERE id = $1 FOR UPDATE', [assetId])).rows[0];
-      if (!asset) throw new BadRequestException('unknown asset_id');
-      if (asset.status === 'retired') throw new ConflictException('vehicle is retired');
-      if (planId && !(await c.query('SELECT 1 FROM maint.plan WHERE id = $1 AND asset_id = $2', [planId, assetId])).rowCount) throw new BadRequestException('plan is for another vehicle');
-      // numbered per legal entity and year; the lock serialises concurrent openings
-      await c.query("SELECT pg_advisory_xact_lock(hashtext($1 || ':work_order'))", [asset.legal_entity_id]);
-      const seq = (await c.query("SELECT count(*)::int + 1 AS n FROM maint.work_order WHERE legal_entity_id = $1 AND opened_at >= date_trunc('year', now())", [asset.legal_entity_id])).rows[0].n;
-      const id = randomUUID();
-      const number = `WO-${new Date().getUTCFullYear()}-${String(seq).padStart(5, '0')}`;
-      try {
-        await c.query(
-          `INSERT INTO maint.work_order (id, tenant_id, legal_entity_id, asset_id, plan_id, number, kind, out_of_service, description, vendor, odometer_km, opened_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-          [id, a.tenantId, asset.legal_entity_id, assetId, planId, number, kind, oos, desc, vendor, odo, a.userId]);
-      } catch (e) { return pgToHttp(e); }
-      if (oos) await c.query(`UPDATE fleet.asset SET status = 'out_of_service' WHERE id = $1`, [assetId]);
+      const id = await openWorkOrder(c, a.tenantId, a.userId, { assetId: assetId!, kind: kind!, planId, description: desc, vendor, odometerKm: odo, outOfService: oos });
       const row = await this.loadWo(c, id);
       await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'work_order.opened', targetType: 'work_order', targetId: id, after: row });
       return row;
@@ -196,6 +215,8 @@ export class MaintenanceController {
       if (km !== null) await c.query('UPDATE fleet.asset SET odometer_km = GREATEST(COALESCE(odometer_km, 0), $2) WHERE id = $1', [w.asset_id, km]);
       if (w.plan_id) await c.query('UPDATE maint.plan SET last_done_km = COALESCE($2, last_done_km), last_done_on = current_date WHERE id = $1', [w.plan_id, km]);
       await this.release(c, w);
+      // the defects this order repaired now wait for the quality check before the vehicle returns to service
+      await c.query(`UPDATE maint.defect SET status = 'repaired' WHERE work_order_id = $1 AND status = 'approved'`, [id]);
       const total = (await c.query('SELECT COALESCE(sum(amount), 0) AS t FROM maint.work_order_line WHERE work_order_id = $1', [id])).rows[0].t;
       if (Number(total) > 0) {
         const expenseId = randomUUID();
@@ -222,19 +243,18 @@ export class MaintenanceController {
       if (!w) throw new NotFoundException();
       if (!['open', 'in_progress'].includes(w.status)) throw new ConflictException(`work order is ${w.status}`);
       await c.query(`UPDATE maint.work_order SET status = 'canceled', closed_at = now(), closed_by = $2 WHERE id = $1`, [id, a.userId]);
+      // the defects go back to be approved again with another order
+      await c.query(`UPDATE maint.defect SET status = 'assessed' WHERE work_order_id = $1 AND status = 'approved'`, [id]);
       await this.release(c, w);
       await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'work_order.canceled', targetType: 'work_order', targetId: id });
       return this.loadWo(c, id);
     });
   }
 
-  /** Back on the road if no other open order holds the vehicle. */
+  /** Back on the road if no other open order and no open critical defect holds the vehicle. */
   private async release(c: PoolClient, w: { id: string; asset_id: string; out_of_service: boolean }) {
     if (!w.out_of_service) return;
-    await c.query(
-      `UPDATE fleet.asset SET status = 'available' WHERE id = $1 AND status = 'out_of_service'
-          AND NOT EXISTS (SELECT 1 FROM maint.work_order x WHERE x.asset_id = $1 AND x.id <> $2 AND x.out_of_service AND x.status IN ('open','in_progress'))`,
-      [w.asset_id, w.id]);
+    await returnToService(c, w.asset_id, w.id);
   }
 
   private async explain(c: PoolClient, id: string, action: string): Promise<never> {

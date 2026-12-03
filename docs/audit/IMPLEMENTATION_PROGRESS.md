@@ -104,6 +104,20 @@
 
 **التراجع**: إيقاف الخدمة (إزالة ملف التعريف). لا بيانات خاصة بها.
 
+## 2026-12-03 — الدفعة 9: الفحص قبل الرحلة والصيانة التصحيحية
+
+**ما تغيّر**
+- `db/migrations/0050_inspections_defects.sql`: `maint.fleet_settings`، `maint.inspection_template`، `maint.inspection` (لا تعديل إلا أعمدة المراجعة)، `maint.defect`، ومشغّلان: العيب الحرج المفتوح يوقف المركبة، ولا شيء يعيدها وهو مفتوح. لا حذف على `app_rw`.
+- `apps/api/src/maint/inspection.ts` (القائمة الأساسية والتقييم)، `inspections.controller.ts`، `openWorkOrder` و `returnToService` مشتركان في `maintenance.controller.ts`؛ إغلاق أمر العمل يجعل العيوب «بانتظار فحص الجودة» وإلغاؤه يعيدها للتقييم؛ بدء الوردية يتحقق من الفحص الإلزامي.
+- الويب: تبويبا «العيوب والإصلاح» و«الفحوصات» في الصيانة، وعدد العيوب وآخر فحص في ملف المركبة.
+- تطبيق السائق: شاشة فحص ما قبل الرحلة عند بدء الوردية إذا كانت الشركة تشترطه.
+
+**الاختبارات**: `inspection.spec` (5)، `inspections.e2e` (7)، اختبار Dart للنموذج. API 562/562. DB 101/101 على قاعدة جديدة. المتصفح PASS. تدفق الفحص + العيب + الاعتماد + فحص الجودة يدويًا PASS.
+
+**حدود**: لم يُجرَّب التطبيق على جهاز (CI يشغّل flutter analyze/test). صور الأضرار في التطبيق لاحقًا. الورش وحدود الاعتماد وقطع الغيار لاحقًا.
+
+**التراجع**: إعادة نشر الصور السابقة. لحذف الإضافات: `DROP TRIGGER asset_release_guard ON fleet.asset; DROP FUNCTION fleet.asset_release_guard(); DROP TABLE maint.defect, maint.inspection, maint.inspection_template, maint.fleet_settings; DROP FUNCTION maint.defect_holds_vehicle(); DELETE FROM public.schema_migrations WHERE version='0050_inspections_defects';`
+
 ## 2026-12-03 — الدفعة 8: الملف الرقمي للمركبة
 
 **ما تغيّر**

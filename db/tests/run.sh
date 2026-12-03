@@ -136,5 +136,14 @@ chk 24.4 err 'duplicate key' "$S INSERT INTO fleet.asset_contract(id,tenant_id,a
 chk 24.5 ok '^0' "$SB SELECT count(*) FROM fleet.asset_lifecycle"
 chk 24.6 err 'foreign key\|row-level security' "$SB INSERT INTO fleet.asset_lifecycle(tenant_id,asset_id) VALUES ('$B','$AF')"
 chk 24.7 err 'permission denied' "$S DELETE FROM fleet.asset_contract"
+# 25: الفحص والعيوب (0050): العيب الحرج يوقف المركبة في القاعدة ولا يعيدها شيء حتى يُغلق
+DF="INSERT INTO maint.defect(id,tenant_id,asset_id,description,severity,reported_by) VALUES"
+U1=aaaaaaaa-0000-0000-0000-0000000000a1
+chk 25.1 ok 'out_of_service' "$S $DF (gen_random_uuid(),'$A','$AF','brakes','critical','$U1'); SELECT status FROM fleet.asset WHERE id = '$AF'"
+chk 25.2 err 'vehicle_has_critical_defect' "$S UPDATE fleet.asset SET status = 'available' WHERE id = '$AF'"
+chk 25.3 err 'permission denied' "$S INSERT INTO maint.inspection(id,tenant_id,asset_id,kind,results,passed,signed_name,performed_by,performed_at) VALUES ('$KC','$A','$AF','pre_trip','[]',true,'x','$U1',now()); UPDATE maint.inspection SET passed = false WHERE id = '$KC'"
+chk 25.4 err 'check constraint' "$S $DF (gen_random_uuid(),'$A','$AF','x','critical','$U1'); UPDATE maint.defect SET status = 'deferred', deferred_until = '2027-01-01', close_reason = 'x', closed_at = now() WHERE severity = 'critical'"
+chk 25.5 ok '^0' "$SB SELECT count(*) FROM maint.defect"
+chk 25.6 err 'permission denied' "$S DELETE FROM maint.defect"
 echo "PASS=$pass FAIL=$fail"
 [ "$fail" -eq 0 ]

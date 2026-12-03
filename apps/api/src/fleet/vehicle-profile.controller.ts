@@ -90,7 +90,7 @@ export class VehicleProfileController {
            FROM fleet.asset x LEFT JOIN org.branch b ON b.id = x.branch_id LEFT JOIN workforce.worker w ON w.id = x.default_worker_id
           WHERE x.id = $1`, [id])).rows[0];
       if (!asset) throw new NotFoundException();
-      const [device, state, docs, wo, alerts, costs, fuel, lc] = await inOrder([
+      const [device, state, docs, wo, alerts, defects, inspection, costs, fuel, lc] = await inOrder([
         () => c.query(`SELECT d.id, d.vendor, d.model, d.imei, i.installed_at FROM fleet.device_installation i JOIN fleet.telematics_device d ON d.id = i.device_id
                   WHERE i.asset_id = $1 AND i.removed_at IS NULL AND i.is_primary LIMIT 1`, [id]),
         () => c.query(`SELECT recorded_at, ST_Y(position::geometry) AS lat, ST_X(position::geometry) AS lng, speed_kmh, ignition, odometer_km::float8
@@ -104,6 +104,9 @@ export class VehicleProfileController {
                         max(closed_at) FILTER (WHERE status = 'done') AS last_done_at
                    FROM maint.work_order WHERE asset_id = $1`, [id]),
         () => c.query(`SELECT count(*)::int AS open FROM fleet.alert WHERE asset_id = $1 AND acknowledged_at IS NULL`, [id]),
+        () => c.query(`SELECT count(*)::int AS open, count(*) FILTER (WHERE severity = 'critical')::int AS critical FROM maint.defect
+                  WHERE asset_id = $1 AND status IN ('open','assessed','approved','repaired')`, [id]),
+        () => c.query(`SELECT performed_at, kind, passed, critical_failed FROM maint.inspection WHERE asset_id = $1 ORDER BY performed_at DESC LIMIT 1`, [id]),
         () => c.query(`SELECT category, sum(amount)::float8 AS amount FROM maint.expense
                   WHERE asset_id = $1 AND status = 'approved' AND spent_at >= now() - interval '365 days' GROUP BY category ORDER BY 2 DESC`, [id]),
         () => c.query(`SELECT COALESCE(sum(liters),0)::float8 AS liters, COALESCE(sum(amount),0)::float8 AS amount, count(*)::int AS fills FROM maint.expense
@@ -123,6 +126,8 @@ export class VehicleProfileController {
         documents: docs.rows[0],
         maintenance: wo.rows[0],
         alerts_open: alerts.rows[0].open,
+        defects: defects.rows[0],
+        last_inspection: inspection.rows[0] ?? null,
         costs_12m: {
           expenses, repairs,
           total: Math.round((expenses.reduce((s, e) => s + e.amount, 0) + repairs) * 1000) / 1000,

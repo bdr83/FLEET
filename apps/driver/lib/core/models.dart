@@ -1493,3 +1493,41 @@ const landscapeServiceLabels = {
   'palm_care': 'خدمة النخيل', 'pest_spray': 'رش مبيد زراعي', 'cleanup': 'تنظيف', 'other': 'أخرى',
 };
 const irrigationLabels = {'ok': 'سليمة', 'leak': 'تسريب', 'broken': 'عطل', 'dry_area': 'منطقة جافة', 'not_checked': 'لم تُفحص'};
+
+/// One check on the vehicle inspection list. A failed critical check takes the vehicle off the road.
+class CheckItem {
+  CheckItem({required this.code, required this.label, required this.severity});
+  final String code, label, severity;
+  bool get critical => severity == 'critical';
+  factory CheckItem.fromJson(Map<String, dynamic> j) => CheckItem(code: j['code'], label: j['label'] ?? j['code'], severity: j['severity'] ?? 'major');
+}
+
+/// The inspection the driver does for a vehicle, and whether the company requires it before a shift.
+class Checklist {
+  Checklist({required this.items, required this.name, this.templateId, required this.required, required this.recentOk, required this.validHours});
+  final List<CheckItem> items;
+  final String name;
+  final String? templateId;
+  final bool required, recentOk;
+  final int validHours;
+  /// The driver must inspect before starting a shift with this vehicle.
+  bool get needed => required && !recentOk;
+  factory Checklist.fromJson(Map<String, dynamic> j) => Checklist(
+        items: ((j['items'] as List?) ?? []).map((e) => CheckItem.fromJson(Map<String, dynamic>.from(e))).toList(),
+        name: j['name'] ?? '',
+        templateId: j['template_id'],
+        required: j['required'] == true,
+        recentOk: j['recent_ok'] == true,
+        validHours: (j['valid_hours'] as num?)?.toInt() ?? 12,
+      );
+}
+
+/// Answers ready to send: every item answered, and a note for each failed critical item.
+String? inspectionProblem(List<CheckItem> items, Map<String, bool> ok, Map<String, String> notes) {
+  final missing = items.where((i) => !ok.containsKey(i.code)).length;
+  if (missing > 0) return 'بقي $missing بند دون إجابة';
+  for (final i in items) {
+    if (ok[i.code] == false && i.critical && (notes[i.code] ?? '').trim().isEmpty) return 'اكتب ما العيب في: ${i.label}';
+  }
+  return null;
+}

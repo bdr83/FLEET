@@ -24,6 +24,8 @@ interface Profile {
   documents: { total: number; expiring: number; expired: number };
   maintenance: { open: number; out_of_service: boolean | null; last_done_at: string | null };
   alerts_open: number;
+  defects: { open: number; critical: number };
+  last_inspection: { performed_at: string; kind: string; passed: boolean; critical_failed: number } | null;
   costs_12m: { expenses: { category: string; amount: number }[]; repairs: number; total: number; fuel: { liters: number; amount: number; fills: number } };
   lifecycle: { warranty: { until: string | null; km: number | null; active: boolean } | null; replacement: { on: string | null; at_km: number | null; due: boolean; soon: boolean } | null;
                disposed: { on: string; method: string } | null; book_value?: number | null } | null;
@@ -44,12 +46,14 @@ export function ProfileOverview({ assetId }: { assetId: string }) {
         <Kpi label="تنتهي خلال 30 يومًا" value={p.documents.expiring} tone={p.documents.expiring ? 'warning' : undefined} />
         <Kpi label="أوامر صيانة مفتوحة" value={p.maintenance.open} />
         <Kpi label="تنبيهات مفتوحة" value={p.alerts_open} tone={p.alerts_open ? 'warning' : undefined} />
+        <Kpi label="عيوب مفتوحة" value={p.defects.open} tone={p.defects.critical ? 'danger' : p.defects.open ? 'warning' : undefined} />
       </div>
       <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
         <Badge>{OWNERSHIP[p.asset.ownership_type] ?? p.asset.ownership_type}</Badge>
         {p.asset.fuel_type && <Badge>{FUEL_TYPE[p.asset.fuel_type]}</Badge>}
         {p.asset.refrigerated && <Badge tone="info">مبردة</Badge>}
         {p.maintenance.out_of_service && <Badge tone="danger">متوقفة للصيانة</Badge>}
+        {p.defects.critical > 0 && <Badge tone="danger">عيب حرج: خارج الخدمة</Badge>}
         {lc?.disposed && <Badge tone="muted">تم التخلص منها ({DISPOSAL[lc.disposed.method]}) {day(lc.disposed.on)}</Badge>}
         {lc?.replacement?.due ? <Badge tone="danger">حان موعد الاستبدال</Badge> : lc?.replacement?.soon ? <Badge tone="warning">الاستبدال قريب</Badge> : null}
         {lc?.warranty && <Badge tone={lc.warranty.active ? 'success' : 'muted'}>{lc.warranty.active ? 'ضمان ساري' : 'انتهى الضمان'}</Badge>}
@@ -62,6 +66,7 @@ export function ProfileOverview({ assetId }: { assetId: string }) {
         <dt>الحمولة</dt><dd className="num">{p.asset.payload_kg != null ? `${p.asset.payload_kg.toLocaleString('en-US')} كغ` : '—'}</dd>
         <dt>ساعات التشغيل</dt><dd className="num">{p.asset.engine_hours ?? '—'}</dd>
         <dt>جهاز التتبع</dt><dd className="num">{p.device ? `${VENDOR[p.device.vendor] ?? p.device.vendor} · ${p.device.imei}` : '—'}{p.state && <span className="muted"> · آخر بيانات {ago(p.state.recorded_at)}</span>}</dd>
+        <dt>آخر فحص</dt><dd>{p.last_inspection ? <>{day(p.last_inspection.performed_at)} · {p.last_inspection.passed ? 'سليم' : p.last_inspection.critical_failed ? 'عيب حرج' : 'به عيوب'}</> : '—'}</dd>
         <dt>آخر صيانة منجزة</dt><dd>{p.maintenance.last_done_at ? day(p.maintenance.last_done_at) : '—'}</dd>
         {lc?.warranty && <><dt>الضمان</dt><dd className="num">{[lc.warranty.until && `حتى ${day(lc.warranty.until)}`, lc.warranty.km && `${lc.warranty.km.toLocaleString('en-US')} كم`].filter(Boolean).join(' أو ')}</dd></>}
         {lc?.replacement && <><dt>خطة الاستبدال</dt><dd className="num">{[lc.replacement.on && day(lc.replacement.on), lc.replacement.at_km && `${lc.replacement.at_km.toLocaleString('en-US')} كم`].filter(Boolean).join(' أو ')}</dd></>}

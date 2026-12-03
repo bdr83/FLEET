@@ -21,6 +21,7 @@ import { DispatchController } from './dispatch/dispatch.controller';
 import { TrackingController } from './tracking/tracking.controller';
 import { TelematicsController, TelematicsIngestController } from './telematics/telematics.controller';
 import { VehicleProfileController } from './fleet/vehicle-profile.controller';
+import { InspectionsController } from './maint/inspections.controller';
 import { TelematicsService } from './telematics/telematics.service';
 import { AlertsService } from './telematics/alerts.service';
 import { AlertsController } from './telematics/alerts.controller';
@@ -66,7 +67,7 @@ import { MiddlewareConsumer, NestModule, RequestMethod } from '@nestjs/common';
 import { MaintenanceService } from './maintenance/maintenance.service';
 
 @Module({
-  controllers: [HealthController, AuthController, TenantsController, MembersController, OrgController, AssetsController, VehicleProfileController, WorkersController, DocumentsController, DriverController, DispatchController, TrackingController, TelematicsController, TelematicsIngestController, AlertsController, ReportsController, CustomersController, ContractsController, PortalController, MaintenanceController, ExpensesController, InvoicesController, PaymentsController, DeliveryController, ConcreteController, StaffingController, InternalController, DistributionController, FreightController, ColdchainController, CourierController, WarehouseController, EcommerceController, EcomApiController, ShuttleController, EquipmentController, RentalController, ServiceController, MovingController, ContainersController, TankersController, SchoolController, TaxiController, TourController, OilgasController, CranesController, WasteController, UtilitiesController, SecurityController, PestController, LandscapeController, TrackController, FilesController, TasksController],
+  controllers: [HealthController, AuthController, TenantsController, MembersController, OrgController, AssetsController, VehicleProfileController, WorkersController, DocumentsController, DriverController, DispatchController, TrackingController, TelematicsController, TelematicsIngestController, AlertsController, ReportsController, CustomersController, ContractsController, PortalController, MaintenanceController, InspectionsController, ExpensesController, InvoicesController, PaymentsController, DeliveryController, ConcreteController, StaffingController, InternalController, DistributionController, FreightController, ColdchainController, CourierController, WarehouseController, EcommerceController, EcomApiController, ShuttleController, EquipmentController, RentalController, ServiceController, MovingController, ContainersController, TankersController, SchoolController, TaxiController, TourController, OilgasController, CranesController, WasteController, UtilitiesController, SecurityController, PestController, LandscapeController, TrackController, FilesController, TasksController],
   providers: [
     DbService,
     OtpService,

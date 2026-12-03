@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — batch 9 (inspections and corrective maintenance)
+- Digital inspections (pre-trip, post-trip, periodic) with a built-in checklist or company checklists per vehicle type; from the driver app (signed, confirmed, resend-safe) or the office; supervisor review once; records are never edited.
+- Every failed item becomes a defect. An open critical defect takes the vehicle off the road in the database, and nothing can put it back until the defect is closed, so every sector's dispatch refuses it.
+- Corrective workflow: report, assess, approve (opens a corrective work order), repair, quality check, back in service; non-critical defects can be deferred; lowering or dismissing a critical defect is for administrators, with a reason.
+- Optional company rule: no shift with a vehicle without a recent pre-trip inspection.
+- Screens: defects and repairs, inspections, the pre-trip rule; open defects and last inspection on the vehicle profile; pre-trip inspection screen in the driver app.
+- Migration `0050_inspections_defects` (new tables, functions and triggers only).
+
 ## Unreleased — batch 8 (vehicle digital profile)
 - Vehicle details: chassis number, colour, fuel type, ownership type, department, payload, engine hours, refrigerated, default driver.
 - Lifecycle: purchase, warranty (date or km), depreciation (straight line or declining balance), replacement plan, disposal with gain or loss; disposal retires the vehicle.

@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { isUuid } from '../auth/tokens';
 
 /** Small explicit validators: every field the API accepts is checked here, nothing is passed through. */
@@ -82,5 +82,6 @@ export function pgToHttp(e: unknown): never {
   if (code === '23503') throw new BadRequestException(`unknown reference (${constraint})`);
   if (code === '23514') throw new BadRequestException(`invalid value (${constraint})`);
   if (code === '42501') throw new BadRequestException('outside your scope');
+  if (code === 'P0001' && (e as { message?: string }).message === 'vehicle_has_critical_defect') throw new ConflictException('vehicle_has_critical_defect');
   throw e;
 }

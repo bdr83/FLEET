@@ -157,6 +157,25 @@ class AppState extends ChangeNotifier {
   Future<List<Vehicle>> vehicles() async =>
       ((await api.get('/v1/driver/assets'))['data'] as List).map((j) => Vehicle.fromJson(j)).toList();
 
+  Future<Checklist> checklist(String assetId) async =>
+      Checklist.fromJson(Map<String, dynamic>.from(await api.get('/v1/driver/inspection-checklist?asset_id=$assetId&kind=pre_trip')));
+
+  /// Sends a pre-trip inspection. Returns how many critical checks failed (the vehicle is then off the road).
+  Future<int> submitInspection(String assetId, Map<String, bool> ok, Map<String, String> notes, {int? odometerKm}) async {
+    final r = await api.post('/v1/driver/inspections', {
+      'client_op_id': newOpId(),
+      'asset_id': assetId,
+      'kind': 'pre_trip',
+      'results': [
+        for (final e in ok.entries) {'code': e.key, 'ok': e.value, if ((notes[e.key] ?? '').trim().isNotEmpty) 'note': notes[e.key]!.trim()},
+      ],
+      'odometer_km': ?odometerKm,
+      'performed_at': nowIso(),
+      'confirmed': true,
+    });
+    return ((r as Map)['critical_failed'] as num?)?.toInt() ?? 0;
+  }
+
   Future<void> startShift({String? assetId, int? odometerKm}) async {
     final r = await api.post('/v1/driver/shifts', {
       'client_op_id': newOpId(),

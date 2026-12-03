@@ -176,6 +176,29 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 | POST | `/asset-contracts/:id/payments` | fleet:write + billing:read | `{installment_no, paid_on?, amount? (القسط), reference?}`؛ القسط نفسه مرتين 409 |
 | GET | `/asset-contracts/attention?days=30` | fleet:read + billing:read | العقود السارية التي تنتهي خلال المدة أو عليها قسط متأخر |
 
+### الفحص والعيوب والصيانة التصحيحية
+
+| الطريقة | المسار | الصلاحية | الوصف |
+|---|---|---|---|
+| GET/PUT | `/fleet-settings` | fleet:read / org:write | `{require_pre_trip, pre_trip_valid_hours (1–72، 12)}`. عند التفعيل لا تبدأ وردية بمركبة دون فحص قبل الرحلة بلا عيب حرج خلال المدة: `409 pre_trip_inspection_required` |
+| GET/POST | `/inspection-templates` | fleet:read / fleet:write | قائمة الشركة `{name, kind: pre_trip\|post_trip\|periodic, asset_types?, items: [{code, label, severity: critical\|major\|minor}]}`؛ دونها تُطبّق القائمة الأساسية (16 بندًا) |
+| PATCH | `/inspection-templates/:id` | fleet:write | `{name?, active?, items?}`؛ الفحوصات السابقة تحتفظ ببنودها |
+| GET | `/inspection-checklist?asset_id=&kind=` | fleet:read | القائمة التي تنطبق على المركبة |
+| GET/POST | `/inspections` | fleet:read / fleet:write | فحص من المكتب أو الورشة `{asset_id, kind, results: [{code, ok, note?}], signed_name, odometer_km?, note?, photo_ids?}`. كل بند يُجاب مرة واحدة. فلاتر `asset_id`، `failed=true`، `before` |
+| GET | `/inspections/:id` | fleet:read | مع العيوب الناتجة |
+| POST | `/inspections/:id/review` | fleet:write | مراجعة المشرف مرة واحدة (409 بعدها) |
+| GET | `/driver/inspection-checklist?asset_id=` | shift:own | القائمة، `required`، `recent_ok`، آخر فحص |
+| POST | `/driver/inspections` | shift:own | `{client_op_id, asset_id, kind, results, odometer_km?, confirmed: true}`؛ يُوقَّع باسم السائق؛ لا يتكرر |
+| GET | `/defects?status=open\|closed\|all&asset_id=` | fleet:read | الحرجة أولًا، مع أمر العمل وحالة المركبة |
+| POST | `/defects` | fleet:write | بلاغ عطل `{asset_id, description, severity}` |
+| POST | `/defects/:id/assess` | fleet:write | `{severity?, estimate_cost?, note?}`؛ تخفيض عيب حرج يحتاج org:write وملاحظة |
+| POST | `/defects/:id/approve` | fleet:write | يفتح أمر عمل تصحيحيًا (يوقف المركبة إن كان العيب حرجًا) أو `{work_order_id}` لأمر مفتوح لنفس المركبة |
+| POST | `/defects/:id/verify` | fleet:write | فحص الجودة بعد إغلاق أمر العمل: `{passed: true}` يعيد المركبة للخدمة إن لم يمسكها شيء آخر؛ `{passed: false, note}` يعيده للتقييم |
+| POST | `/defects/:id/defer` | fleet:write | `{until, reason}`؛ غير مسموح للعيب الحرج |
+| POST | `/defects/:id/dismiss` | fleet:write | `{reason}`؛ استبعاد عيب حرج يحتاج org:write |
+
+العيب الحرج المفتوح (بلاغ، تقييم، إصلاح، بانتظار فحص الجودة) يجعل المركبة `out_of_service` بمشغّل في قاعدة البيانات، ومشغّل آخر يرفض إعادتها إلى `available` أو `in_use` (`409 vehicle_has_critical_defect`) من أي شاشة أو قطاع. كل القطاعات ترفض إسناد مركبة `out_of_service`.
+
 ### بوابة Teltonika (TCP)
 
 عملية منفصلة `node dist/gateway.js` (المنفذ `TELTONIKA_PORT`، افتراضيًا 5027) تستقبل أجهزة Teltonika ببروتوكولها الثنائي Codec 8 و 8E: الجهاز يعرّف نفسه بالـ IMEI، والبوابة تقبله فقط إن كان مسجّلًا بمصنّع `teltonika` لشركة فعّالة، ثم تقرّ بكل حزمة بعد حفظها. القيم: 239 المحرك، 240 الحركة، 16 العداد (متر)، 66/67 الجهد (mV)، 72/73 حرارة Dallas، 84/89 الوقود، والباقي يُحفظ خامًا في `io`. للتجربة: `node scripts/teltonika-sim.js <host> <port> <imei>`.
