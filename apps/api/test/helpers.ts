@@ -30,10 +30,11 @@ export async function login(app: INestApplication, phone: string): Promise<{ use
   return r2.body;
 }
 
-export async function onboard(app: INestApplication, name: string) {
+/** packs: omitted = the API default (launch packs only). */
+export async function onboard(app: INestApplication, name: string, packs?: string[]) {
   const phone = newPhone();
   const { user_token } = await login(app, phone);
-  const r = await request(app.getHttpServer()).post('/v1/tenants').set('Authorization', `Bearer ${user_token}`).send({ name }).expect(201);
+  const r = await request(app.getHttpServer()).post('/v1/tenants').set('Authorization', `Bearer ${user_token}`).send(packs ? { name, packs } : { name }).expect(201);
   return { phone, ...r.body } as { phone: string; access_token: string; refresh_token: string; tenant: { id: string }; legal_entity_id: string };
 }
 

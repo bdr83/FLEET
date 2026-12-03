@@ -62,3 +62,15 @@
 **متبقٍ**: التحقق من البريد وإرسال الدعوة بالبريد BLOCKED حتى SMTP؛ إلزام 2FA للمالك سياسةً؛ خطوة السائق NOT VERIFIED على جهاز.
 
 **التراجع**: إعادة نشر الصور السابقة يكفي. لحذف الإضافات: `DROP TABLE org.invitation; DROP TABLE auth.recovery_code; ALTER TABLE org.app_user DROP COLUMN mfa_secret_enc, DROP COLUMN mfa_pending_enc, DROP COLUMN mfa_enabled_at, DROP COLUMN mfa_last_step, DROP COLUMN must_change_password; DELETE FROM public.schema_migrations WHERE version='0046_mfa_invitations';`
+
+## 2026-12-03 — الدفعة 4: الحزم الجاهزة افتراضيًا
+
+**ما تغيّر**
+- `apps/api/src/common/packs.ts`: حقل `stage` لكل حزمة و `LAUNCH_PACKS`. `POST /v1/tenants` بلا `packs` يفعّل الخمس الجاهزة بدل الـ 27.
+- الويب: مكوّن `components/pack-picker.tsx` مشترك بين إنشاء الشركة والإعدادات، بثلاث مجموعات: «جاهزة للتشغيل»، «تجريبية» بشارة، «تحتاج اعتمادًا قبل التشغيل الفعلي» بشارة حمراء. لا شيء محدد مسبقًا عند الإنشاء.
+- إصلاح جانبي: تبويبات الإعدادات كانت توسّع الصفحة على الجوال (463px في شاشة 420px)؛ صارت تُمرَّر أفقيًا.
+- لا ترحيل، ولا تغيير على الشركات القائمة. الحزم «المقيّدة» قابلة للتفعيل (الشارة تنبيه، لا منع)؛ منعها يحتاج قرارًا من صاحب المشروع.
+
+**الاختبارات**: API 507/507 (اختبار `packs.e2e` معدّل لسلوك الافتراضي الجديد؛ `freight.e2e` و `branch-scope.e2e` صارت تطلب حزمها صراحة). متصفح smoke/delivery/internal/distribution/concrete/staffing PASS.
+
+**التراجع**: إعادة نشر الصورة السابقة. لا بيانات للتراجع عنها.

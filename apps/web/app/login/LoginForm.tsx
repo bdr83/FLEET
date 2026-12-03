@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError, session } from '@/lib/api';
-import { PACK_INFO, ROLE } from '@/lib/format';
+import { ROLE } from '@/lib/format';
+import { PackPicker } from '@/components/pack-picker';
 import { ErrorBox, useAction } from '@/components/ui';
 
 interface Membership { tenant_id: string; tenant_name: string; tenant_status: string; role_code: string }
@@ -174,13 +175,7 @@ export function LoginForm({ phoneEnabled }: { phoneEnabled: boolean }) {
               </label>
               <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
                 <legend className="muted" style={{ marginBottom: 6 }}>نشاط شركتك (تقدر تغيّره من الإعدادات)</legend>
-                {PACK_INFO.map((p) => (
-                  <label key={p.code} className="row" style={{ gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
-                    <input type="checkbox" name={`pack-${p.code}`} style={{ width: 'auto', marginTop: 4 }} checked={packs.includes(p.code)}
-                      onChange={(e) => setPacks((x) => e.target.checked ? [...x, p.code] : x.filter((c) => c !== p.code))} />
-                    <span>{p.label}<br /><span className="muted" style={{ fontSize: '0.85em' }}>{p.hint}</span></span>
-                  </label>
-                ))}
+                <PackPicker value={packs} onChange={setPacks} />
               </fieldset>
               <button className="primary" disabled={busy}>إنشاء الشركة (تجربة مجانية)</button>
             </form>

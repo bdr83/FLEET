@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — batch 4 (ready packs by default)
+- A new company created without a pack list gets the five launch packs only (delivery, staffing, concrete, in-house fleet, distribution) instead of all 27. Existing companies keep their packs.
+- Every pack carries a readiness stage (`launch`, `pilot`, `restricted`) in `GET /v1/packs`; onboarding and settings group packs by stage and label pilot packs «تجريبي» and safety-sensitive ones «يحتاج اعتماد».
+- Settings tabs scroll sideways on phones instead of widening the page; `/settings?tab=<name>` opens that tab.
+
 ## Unreleased — security batch C (enterprise identity)
 - Two-step sign-in with an authenticator app (TOTP, RFC 6238) and 10 one-time recovery codes; secrets encrypted at rest (AES-256-GCM), codes cannot be replayed, wrong codes count toward the account lock. Applies to email, phone and password-reset sign-in in the dashboard and the driver app.
 - Invitation links: single use, 7 days by default, revocable, scoped to the company; an existing account must prove its password, a new one sets its own. Sent by email only when SMTP is configured; otherwise the link is shown once to the admin.

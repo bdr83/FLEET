@@ -6,7 +6,7 @@ import { SessionService } from '../auth/session.service';
 import { bearer, verifyUserToken } from '../auth/tokens';
 import { AuthContext, AuthGuard, Perm, AllowPendingPasswordChange } from '../auth/auth.guard';
 import { Auth } from '../auth/auth.decorator';
-import { PACKS, parsePacks } from '../common/packs';
+import { LAUNCH_PACKS, PACKS, parsePacks } from '../common/packs';
 
 const OWNER_ROLE = '00000000-0000-4000-8000-000000000001';
 
@@ -31,7 +31,7 @@ export class TenantsController {
     if (!['KW', 'SA', 'AE', 'QA', 'BH', 'OM'].includes(country)) throw new BadRequestException('unsupported country');
     const currency = { KW: 'KWD', SA: 'SAR', AE: 'AED', QA: 'QAR', BH: 'BHD', OM: 'OMR' }[country];
     const tz = { KW: 'Asia/Kuwait', SA: 'Asia/Riyadh', AE: 'Asia/Dubai', QA: 'Asia/Qatar', BH: 'Asia/Bahrain', OM: 'Asia/Muscat' }[country];
-    const packs = body?.packs === undefined ? PACKS.map((p) => p.code as string) : parsePacks(body.packs);
+    const packs = body?.packs === undefined ? [...LAUNCH_PACKS] : parsePacks(body.packs);
     if (!packs) throw new BadRequestException(`packs must be a list of: ${PACKS.map((p) => p.code).join(', ')}`);
     const tenantId = randomUUID();
     const leId = randomUUID();

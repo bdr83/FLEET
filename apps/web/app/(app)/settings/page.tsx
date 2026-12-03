@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
-import { dt, PACK_INFO, ROLE } from '@/lib/format';
+import { dt, ROLE } from '@/lib/format';
+import { PackPicker } from '@/components/pack-picker';
 import { can, useMe } from '@/components/me';
 import { Badge, clean, Empty, ErrorBox, Modal, Tabs, useAction, useForm, useLoad } from '@/components/ui';
 
@@ -14,7 +15,8 @@ export default function SettingsPage() {
   if (can(me, 'members:read')) tabs.splice(1, 0, ['members', 'المستخدمون والصلاحيات']), tabs.push(['audit', 'سجل التدقيق']);
   tabs.splice(1, 0, ['packs', 'الأنشطة']);
   tabs.push(['account', 'حسابي']);
-  const [tab, setTab] = useState<Tab>(me.must_change_password || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'account') ? 'account' : 'company');
+  const asked = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+  const [tab, setTab] = useState<Tab>(me.must_change_password ? 'account' : tabs.find(([k]) => k === asked)?.[0] ?? 'company');
   return (
     <div className="page stack">
       <div className="page-head"><h1>الإعدادات</h1></div>
@@ -45,13 +47,7 @@ function Packs() {
       <p className="muted" style={{ margin: 0 }}>الأنشطة المفعّلة تظهر شاشاتها في القائمة ويمكن إنشاء مهامها. إيقاف نشاط يخفي شاشاته ويمنع مهامًا جديدة منه، والمهام السابقة تبقى في سجل المهام والفواتير.</p>
       <ErrorBox error={error} />
       {saved && <div className="alert ok">تم الحفظ</div>}
-      {PACK_INFO.map((p) => (
-        <label key={p.code} className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
-          <input type="checkbox" name={`pack-${p.code}`} style={{ width: 'auto', marginTop: 4 }} disabled={!write} checked={packs.includes(p.code)}
-            onChange={(e) => setPacks((x) => e.target.checked ? [...x, p.code] : x.filter((c) => c !== p.code))} />
-          <span>{p.label} <span className="muted">· القطاع {p.sector}</span><br /><span className="muted" style={{ fontSize: '0.85em' }}>{p.hint}</span></span>
-        </label>
-      ))}
+      <PackPicker value={packs} onChange={setPacks} disabled={!write} sector />
       {write && <div><button className="primary" disabled={busy} onClick={save}>حفظ</button></div>}
     </div>
   );

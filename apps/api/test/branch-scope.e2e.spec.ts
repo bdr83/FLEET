@@ -14,7 +14,7 @@ d('branch scope enforced in the database (RLS)', () => {
 
   beforeAll(async () => {
     app = await createApp();
-    A = await onboard(app, 'شركة الفروع');
+    A = await onboard(app, 'شركة الفروع', ['freight', 'delivery']);
     const post = (p: string, body: object) => http().post(p).set(auth(A.access_token)).send(body);
     b1 = (await post('/v1/branches', { legal_entity_id: A.legal_entity_id, name: 'حولي' }).expect(201)).body.id;
     b2 = (await post('/v1/branches', { legal_entity_id: A.legal_entity_id, name: 'الأحمدي' }).expect(201)).body.id;

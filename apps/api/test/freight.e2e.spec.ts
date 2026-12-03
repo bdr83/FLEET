@@ -34,8 +34,8 @@ import { auth, createApp, hasDb, joinAs, login, newPhone, onboard } from './help
   beforeAll(async () => {
     app = await createApp();
     http = app.getHttpServer();
-    A = await onboard(app, 'نقل أ');
-    B = await onboard(app, 'نقل ب');
+    A = await onboard(app, 'نقل أ', ['freight']);
+    B = await onboard(app, 'نقل ب', ['freight']);
     customer = (await post('/v1/customers', { legal_entity_id: A.legal_entity_id, name: 'مقاولات المطلاع' }).expect(201)).body.id;
     const k = (await post('/v1/contracts', { customer_id: customer, starts_on: '2026-01-01', rates: [
       { unit: 'trip', price: '85.000', sector_pack: 'freight@1' }, { unit: 'hour', price: '5.000', sector_pack: 'freight@1' },

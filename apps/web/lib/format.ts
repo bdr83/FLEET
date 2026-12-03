@@ -47,6 +47,16 @@ export const TASK_STATUS: Record<string, { label: string; tone: string }> = {
 export const ROLE: Record<string, string> = {
   owner: 'مالك', admin: 'مدير', dispatcher: 'موزّع', accountant: 'محاسب', branch_supervisor: 'مشرف فرع', driver: 'سائق', customer: 'عميل', employee: 'موظف',
 };
+/** Pack readiness, same as the API (apps/api/src/common/packs.ts). */
+export type PackStage = 'launch' | 'pilot' | 'restricted';
+const LAUNCH = ['delivery', 'staffing', 'concrete', 'internal', 'distribution'];
+const RESTRICTED = ['school', 'tankers', 'oilgas', 'cranes'];
+export const packStage = (code: string): PackStage => LAUNCH.includes(code) ? 'launch' : RESTRICTED.includes(code) ? 'restricted' : 'pilot';
+export const PACK_STAGE: Record<PackStage, { title: string; note: string; badge: string; tone: string }> = {
+  launch: { title: 'جاهزة للتشغيل', note: 'متحقق منها من البداية للنهاية', badge: 'جاهز', tone: 't-success' },
+  pilot: { title: 'تجريبية', note: 'تعمل ومختبرة، ولم تُجرَّب بعد مع عميل فعلي. استخدمها للتجربة وأبلغنا بملاحظاتك', badge: 'تجريبي', tone: 't-warning' },
+  restricted: { title: 'تحتاج اعتمادًا قبل التشغيل الفعلي', note: 'تتعلق بسلامة الأطفال أو الوقود أو مواقع الحقول أو الرفع. اعتمد إجراءاتها مع مختص قبل تشغيلها مع عملاء', badge: 'يحتاج اعتماد', tone: 't-danger' },
+};
 /** Sector packs a company can turn on, in the order of the sector list. */
 export const PACK_INFO: { code: string; sector: number; label: string; hint: string }[] = [
   { code: 'delivery', sector: 1, label: 'توصيل الطلبات والمندوبين', hint: 'طلبات توصيل، تتبع للمستلم، COD، عمولات' },
