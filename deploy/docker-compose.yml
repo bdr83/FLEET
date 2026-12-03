@@ -56,6 +56,26 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
 
+  # بوابة أجهزة Teltonika (TCP). لا تعمل إلا بإضافة telematics إلى COMPOSE_PROFILES، ثم فتح المنفذ في جدار الحماية
+  # مقيّدًا بعناوين مشغّل الشرائح أو عبر APN خاص: البروتوكول يعرّف الجهاز بالـ IMEI فقط بلا سر.
+  gateway:
+    image: ghcr.io/bdr83/fleet-api:${TAG:-latest}
+    profiles: ["telematics"]
+    command: ["node", "dist/gateway.js"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://app_rw:${APP_DB_PASSWORD}@db:5432/fleet
+      TELTONIKA_PORT: 5027
+      DB_POOL_MAX: ${GATEWAY_DB_POOL_MAX:-10}
+    ports: ["${TELTONIKA_BIND:-0.0.0.0}:${TELTONIKA_PORT:-5027}:5027"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(5027,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
   web:
     image: ghcr.io/bdr83/fleet-web:${TAG:-latest}
     build:

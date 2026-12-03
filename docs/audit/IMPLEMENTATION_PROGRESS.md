@@ -88,3 +88,18 @@
 **حدود**: الاستقبال الآن HTTP بمفتاح الجهاز (لبوابات المزوّدين والأجهزة التي تدعم HTTP). أجهزة Teltonika ترسل TCP ثنائيًا (Codec 8/8E) وتحتاج بوابة = الدفعة 6. لم يُجرَّب جهاز فعلي. لا حد طلبات على الاستقبال بعد (الأجهزة خلف NAT المشغّل تشترك في IP)؛ الحماية الحالية مفتاح لكل جهاز وحد 500 نقطة لكل طلب.
 
 **التراجع**: إعادة نشر الصور السابقة يكفي (الجداول الجديدة لا يقرؤها الكود القديم). لحذفها: `DROP TABLE geo.vehicle_state, geo.telemetry_point, fleet.device_installation, fleet.telematics_device CASCADE; DROP FUNCTION fleet.telematics_key_lookup(text), fleet.telematics_imei_taken(text, uuid), geo.maintain_telemetry_partitions(int, int); DELETE FROM public.schema_migrations WHERE version='0047_telematics';`
+
+## 2026-12-03 — الدفعة 6: بوابة Teltonika
+
+**ما تغيّر**
+- `apps/api/src/telematics/teltonika.ts`: فك Codec 8/8E، CRC-16/IBM، تحويل IO إلى النموذج الموحّد، ومُرمّز للمحاكاة.
+- `teltonika-gateway.ts` + `src/gateway.ts`: خادم TCP منفصل يستخدم نفس `TelematicsService`، فكل قواعد الاستقبال (النافذة، التكرار، نسب النقطة للمركبة) واحدة للمسارين.
+- `fleet.telematics_imei_lookup` (أُضيفت إلى 0047 لأنه لم يُنشر بعد).
+- `deploy/docker-compose.yml`: خدمة `gateway` بملف تعريف `telematics` (لا تعمل افتراضيًا).
+- `scripts/teltonika-sim.js`: محاكي جهاز للتحقق بعد النشر.
+
+**الاختبارات**: `teltonika.spec` (6) بحزم Teltonika المنشورة، `teltonika-gateway.e2e` (4) بجلسات TCP على قاعدة حقيقية. API 524/524. تجربة يدوية: البوابة كعملية مستقلة + المحاكي (قبول وإقرار 3 سجلات، ورفض IMEI غير مسجّل).
+
+**للتشغيل لاحقًا (يحتاج موافقة)**: إضافة `telematics` إلى `COMPOSE_PROFILES` على الخادم، وفتح المنفذ 5027/TCP في جدار الحماية (يفضّل مقيّدًا بعناوين المشغّل)، وضبط الجهاز على عنوان الخادم والمنفذ ببروتوكول TCP و Codec 8.
+
+**التراجع**: إيقاف الخدمة (إزالة ملف التعريف). لا بيانات خاصة بها.

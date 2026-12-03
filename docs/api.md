@@ -148,6 +148,12 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 | GET | `/assets/:id/track?from=&to=` | fleet:read | مسار المركبة من جهازها (افتراضيًا آخر 24 ساعة، حتى 7 أيام، 10,000 نقطة) مع المسافة وأعلى سرعة وفرق العداد |
 | POST | `/telematics/ingest` | ترويسة `X-Device-Key` | `{points: [{recorded_at, lat?, lng?, speed_kmh?, heading?, altitude_m?, satellites?, hdop?, ignition?, movement?, odometer_km?, engine_hours?, ext_voltage?, battery_voltage?, fuel_pct?, fuel_l?, temp1_c?, temp2_c?, event?, io?}]}` حتى 500 نقطة → `{received, stored, duplicates, not_installed, out_of_window, invalid, errors}` |
 
+### بوابة Teltonika (TCP)
+
+عملية منفصلة `node dist/gateway.js` (المنفذ `TELTONIKA_PORT`، افتراضيًا 5027) تستقبل أجهزة Teltonika ببروتوكولها الثنائي Codec 8 و 8E: الجهاز يعرّف نفسه بالـ IMEI، والبوابة تقبله فقط إن كان مسجّلًا بمصنّع `teltonika` لشركة فعّالة، ثم تقرّ بكل حزمة بعد حفظها. القيم: 239 المحرك، 240 الحركة، 16 العداد (متر)، 66/67 الجهد (mV)، 72/73 حرارة Dallas، 84/89 الوقود، والباقي يُحفظ خامًا في `io`. للتجربة: `node scripts/teltonika-sim.js <host> <port> <imei>`.
+
+البروتوكول لا يحمل سرًا غير الـ IMEI، لذا تُشغَّل البوابة خلف APN خاص أو جدار حماية مقيّد بعناوين مشغّل الشرائح.
+
 قواعد الاستقبال: النقطة نفسها (الجهاز + الوقت) لا تُخزن مرتين، فإعادة إرسال ذاكرة الجهاز آمنة. تُقبل النقاط من 7 أيام مضت حتى 5 دقائق قادمة. `lat`/`lng` معًا أو لا شيء، و(0,0) مرفوضة. القيم الغائبة تبقى فارغة لا صفرًا. النقطة تُنسب للمركبة التي كان الجهاز مركّبًا عليها وقتها. آخر حالة المركبة تأتي من جهازها الرئيسي فقط ولا ترجع للخلف، وتحتفظ بآخر موقع إن غابت الإشارة. تُحذف النقاط بعد 90 يومًا (`LOCATION_RETENTION_DAYS`).
 | GET | `/reports/tasks?from=&to=&group=day\|worker\|branch&tz=&format=csv` | reports:read | الإجمالي، المكتملة، الفاشلة، الملغاة، المفتوحة، نسبة الالتزام بالموعد، متوسط مدة التنفيذ |
 | GET | `/reports/drivers?from=&to=&format=csv` | reports:read | لكل سائق: المهام، الالتزام بالموعد، ساعات المناوبة، الكيلومترات من GPS |

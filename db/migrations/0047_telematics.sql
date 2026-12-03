@@ -113,6 +113,17 @@ $$;
 REVOKE ALL ON FUNCTION fleet.telematics_key_lookup(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION fleet.telematics_key_lookup(text) TO app_rw;
 
+-- TCP gateways (Teltonika): the device introduces itself by IMEI only. Live devices of that IMEI, never the key.
+CREATE FUNCTION fleet.telematics_imei_lookup(p_imei text)
+RETURNS TABLE (device_id uuid, tenant_id uuid, vendor text, device_status text, tenant_status text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, fleet, org AS $$
+  SELECT d.id, d.tenant_id, d.vendor, d.status, t.status
+    FROM fleet.telematics_device d JOIN org.tenant t ON t.id = d.tenant_id
+   WHERE d.imei = p_imei AND d.status <> 'retired'
+$$;
+REVOKE ALL ON FUNCTION fleet.telematics_imei_lookup(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION fleet.telematics_imei_lookup(text) TO app_rw;
+
 -- Registering a device: is this IMEI already live in any company? (yes/no only, never which company)
 CREATE FUNCTION fleet.telematics_imei_taken(p_imei text, p_except uuid DEFAULT NULL)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, fleet AS $$

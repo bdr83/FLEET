@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — batch 6 (Teltonika gateway)
+- Teltonika Codec 8 / 8E decoder checked against the packets published by Teltonika (CRC-16, partial and back-to-back packets, IO mapping to the common telemetry model).
+- TCP gateway as its own process (`node dist/gateway.js`): IMEI handshake against registered Teltonika devices, acknowledgement only after the points are committed, resend-safe.
+- Compose service `gateway` behind the `telematics` profile (off by default); device simulator `scripts/teltonika-sim.js`.
+
 ## Unreleased — batch 5 (telematics 1)
 - Tracking devices and SIMs: register by IMEI (checked), install on a vehicle and remove with full history, one primary tracker per vehicle plus secondary devices, faulty and retired states, per-device ingestion key shown once and rotatable.
 - Vendor-neutral telemetry (position, speed, ignition, odometer, engine hours, voltages, fuel, two temperatures, raw values) in daily partitions kept 90 days.

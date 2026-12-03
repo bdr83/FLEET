@@ -94,3 +94,18 @@
 | شاشات: أجهزة التتبع (إضافة، تركيب، نزع، مفتاح جديد، سجل)، لوحة المركبة، طبقة المركبات ومسار 24 ساعة على الخريطة | PASS | Playwright يدوي |
 | جهاز حقيقي (Teltonika / Tracksolid) | NOT VERIFIED | الدفعة 6؛ يحتاج جهاز اختبار ومفاتيح Tracksolid |
 | لا انحدار | PASS | API 514/514، DB 80/80، smoke |
+
+## معايير قبول الدفعة 6 (بوابة Teltonika)
+
+| المعيار | الحالة | الدليل |
+|---|---|---|
+| فك حزم Codec 8 و Codec 8 Extended المنشورة في وثائق Teltonika مع التحقق من CRC-16 | PASS | `teltonika.spec` |
+| حزمة ناقصة تنتظر بقيتها؛ حزمتان متتاليتان تُقرآن؛ CRC أو مقدمة أو طول خاطئ يُرفض | PASS | `teltonika.spec` |
+| تحويل قيم IO (المحرك، الحركة، العداد، الجهد، حرارة Dallas، غياب الإشارة) إلى النموذج الموحّد | PASS | `teltonika.spec` |
+| IMEI غير مسجّل أو مسجّل لمصنّع آخر يُرفض (00) وتُغلق الجلسة | PASS | `teltonika-gateway.e2e` |
+| الإقرار بعدد السجلات بعد الحفظ فقط؛ إعادة الإرسال لا تكرر؛ حزمة مقسّمة على دفعتين تُقبل | PASS | `teltonika-gateway.e2e` |
+| حزمة تالفة: إغلاق بلا إقرار (الجهاز يعيد الإرسال) | PASS | `teltonika-gateway.e2e` |
+| عملية منفصلة عن الـ API، وخدمة compose لا تعمل إلا بملف تعريف `telematics` | PASS | `src/gateway.ts`، `deploy/docker-compose.yml`، تجربة محلية بـ `scripts/teltonika-sim.js` |
+| جهاز Teltonika فعلي عبر شبكة المشغّل | NOT VERIFIED | يحتاج جهازًا وقرار فتح المنفذ 5027 على الخادم |
+| Tracksolid / Jimi | BLOCKED | يحتاج حساب OpenAPI ومفاتيحه |
+| لا انحدار | PASS | API 524/524 |
