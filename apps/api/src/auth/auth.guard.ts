@@ -16,6 +16,8 @@ export interface AuthContext extends TenantContext {
   packs: string[];
   /** Session family (device) of the access token, when the token carries one. */
   sessionId?: string;
+  /** An administrator chose the current password; only 'self' routes answer until it is replaced. */
+  mustChangePassword?: boolean;
 }
 
 export const PERM_KEY = 'required_permission';
@@ -24,6 +26,9 @@ export const PERM_KEY = 'required_permission';
  * 'self' = any live member acting on their own account (password, devices); no role permission needed.
  */
 export const Perm = (p: Permission | 'self') => SetMetadata(PERM_KEY, p);
+export const PENDING_OK_KEY = 'allowed_with_pending_password';
+/** Lets a route answer while the user still has to replace an admin-chosen first password (e.g. /v1/me). */
+export const AllowPendingPasswordChange = () => SetMetadata(PENDING_OK_KEY, true);
 export const PACK_KEY = 'required_pack';
 /** Marks a controller or route as part of sector packs: 403 pack_disabled unless the company turned on at least one of them. */
 export const Pack = (...codes: string[]) => SetMetadata(PACK_KEY, codes);
@@ -46,8 +51,10 @@ export class AuthGuard implements CanActivate {
 
     const row = await this.db.withTenant({ tenantId: claims.tid, entityIds: [] }, async (c) => {
       const r = await c.query(
-        `SELECT m.id, r.code, r.permissions, m.scope_legal_entity_ids, m.scope_branch_ids, m.customer_id, t.status, t.packs
+        `SELECT m.id, r.code, r.permissions, m.scope_legal_entity_ids, m.scope_branch_ids, m.customer_id, t.status, t.packs,
+                u.must_change_password
            FROM org.membership m
+           JOIN org.app_user u ON u.id = m.user_id
            JOIN org.role r ON r.id = m.role_id
            JOIN org.tenant t ON t.id = m.tenant_id
           WHERE m.user_id = $1 AND m.revoked_at IS NULL
@@ -59,6 +66,10 @@ export class AuthGuard implements CanActivate {
       return r.rows[0];
     });
     if (!row || !['trial', 'active', 'past_due'].includes(row.status)) throw new UnauthorizedException();
+    if (row.must_change_password && needed !== 'self'
+        && !this.reflector.getAllAndOverride<boolean>(PENDING_OK_KEY, [context.getHandler(), context.getClass()])) {
+      throw new ForbiddenException('password_change_required');
+    }
     if (needed !== 'self' && !hasPermission(row.permissions, needed)) throw new ForbiddenException();
     const packs = this.reflector.getAllAndOverride<string[] | undefined>(PACK_KEY, [context.getHandler(), context.getClass()]);
     if (packs?.length && !packs.some((p) => (row.packs as string[]).includes(p))) throw new ForbiddenException('pack_disabled');
@@ -74,6 +85,7 @@ export class AuthGuard implements CanActivate {
       customerId: row.customer_id ?? null,
       packs: row.packs ?? [],
       ...(claims.sid ? { sessionId: claims.sid } : {}),
+      ...(row.must_change_password ? { mustChangePassword: true } : {}),
     };
     req.auth = ctx;
     return true;

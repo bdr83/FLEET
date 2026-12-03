@@ -12,8 +12,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _phone = TextEditingController(), _code = TextEditingController();
-  final _email = TextEditingController(), _password = TextEditingController();
-  int _step = 3; // 3 email, 0 phone, 1 code, 2 company
+  final _email = TextEditingController(), _password = TextEditingController(), _mfa = TextEditingController();
+  int _step = 3; // 3 email, 0 phone, 1 code, 2 company, 4 two-step code
   bool _busy = false;
   String? _error, _devCode;
   List<Map<String, dynamic>> _companies = [];
@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = bad && _step == 3 ? 'البريد أو كلمة المرور غير صحيحة'
           : e.status == 429 && _step == 3 ? 'محاولات كثيرة، حاول بعد ربع ساعة'
           : e.status == 503 && _step == 0 ? 'الدخول برقم الجوال غير متاح حاليًا، ادخل بالبريد'
-          : bad && _step == 1 ? 'رمز التحقق غير صحيح أو انتهت صلاحيته' : bad && _step == 0 ? 'رقم الجوال غير صحيح' : e.message);
+          : bad && (_step == 1 || _step == 4) ? 'رمز التحقق غير صحيح أو انتهت صلاحيته' : bad && _step == 0 ? 'رقم الجوال غير صحيح' : e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -77,6 +77,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   FilledButton(
                     onPressed: _busy ? null : () => _run(() async {
                       final ms = await s.signInWithPassword(_email.text, _password.text);
+                      if (s.mfaPending) { setState(() { _mfa.clear(); _step = 4; }); return; }
                       if (!s.signedIn) {
                         if (ms.isEmpty) throw ApiException(403, 'هذا الحساب غير مرتبط بأي شركة. اطلب من المكتب إضافتك كسائق');
                         setState(() { _companies = ms; _step = 2; });
@@ -121,6 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   FilledButton(
                     onPressed: _busy ? null : () => _run(() async {
                       final ms = await s.verifyCode(_normalize(_phone.text), _code.text.trim());
+                      if (s.mfaPending) { setState(() { _mfa.clear(); _step = 4; }); return; }
                       if (!s.signedIn) {
                         if (ms.isEmpty) throw ApiException(403, 'هذا الرقم غير مرتبط بأي شركة. اطلب من المكتب إضافتك كسائق');
                         setState(() { _companies = ms; _step = 2; });
@@ -129,6 +131,29 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Text('دخول'),
                   ),
                   TextButton(onPressed: () => setState(() { _step = 0; _code.clear(); }), child: const Text('تغيير الرقم')),
+                ],
+                if (_step == 4) ...[
+                  const Text('التحقق بخطوتين: أدخل الرمز من تطبيق المصادقة، أو رمز استرداد.'),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('mfa'),
+                    controller: _mfa,
+                    textDirection: TextDirection.ltr,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    decoration: const InputDecoration(labelText: 'رمز التحقق'),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: _busy ? null : () => _run(() async {
+                      final ms = await s.verifyMfa(_mfa.text);
+                      if (!s.signedIn) {
+                        if (ms.isEmpty) throw ApiException(403, 'هذا الحساب غير مرتبط بأي شركة. اطلب من المكتب إضافتك كسائق');
+                        setState(() { _companies = ms; _step = 2; });
+                      }
+                    }),
+                    child: const Text('تحقق'),
+                  ),
+                  TextButton(onPressed: () => setState(() { _step = 3; _error = null; }), child: const Text('رجوع')),
                 ],
                 if (_step == 0 || _step == 3) ...[
                   const SizedBox(height: 24),

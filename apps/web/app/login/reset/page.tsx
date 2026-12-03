@@ -15,6 +15,7 @@ function Reset() {
     return run(async () => {
       try {
         const r = await session('reset', { token, password });
+        if (r.mfa_required) { router.replace('/login?step=mfa'); return; }
         const ms = r.memberships ?? [];
         if (ms.length === 1) await session('select', { tenant_id: ms[0].tenant_id });
         router.replace(ms.length === 1 ? '/' : '/login'); router.refresh();

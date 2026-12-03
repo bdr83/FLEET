@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import { api, ApiError } from '@/lib/api';
 import { dt, PACK_INFO, ROLE } from '@/lib/format';
 import { can, useMe } from '@/components/me';
@@ -13,17 +14,18 @@ export default function SettingsPage() {
   if (can(me, 'members:read')) tabs.splice(1, 0, ['members', 'المستخدمون والصلاحيات']), tabs.push(['audit', 'سجل التدقيق']);
   tabs.splice(1, 0, ['packs', 'الأنشطة']);
   tabs.push(['account', 'حسابي']);
-  const [tab, setTab] = useState<Tab>('company');
+  const [tab, setTab] = useState<Tab>(me.must_change_password || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'account') ? 'account' : 'company');
   return (
     <div className="page stack">
       <div className="page-head"><h1>الإعدادات</h1></div>
-      <Tabs<Tab> tabs={tabs} value={tab} onChange={setTab} />
+      {me.must_change_password && <div className="alert" role="alert">كلمة المرور الحالية عيّنها مدير الشركة. غيّرها أولًا لتتمكن من استخدام المنصة.</div>}
+      {!me.must_change_password && <Tabs<Tab> tabs={tabs} value={tab} onChange={setTab} />}
       {tab === 'company' && <Company />}
       {tab === 'packs' && <Packs />}
       {tab === 'members' && <Members />}
       {tab === 'branches' && <Branches />}
       {tab === 'audit' && <Audit />}
-      {tab === 'account' && <><Account /><Devices /></>}
+      {tab === 'account' && <><Account /><TwoStep /><Devices /></>}
     </div>
   );
 }
@@ -65,6 +67,7 @@ function Account() {
     void run(async () => {
       await api('/auth/password/change', { method: 'POST', body: f });
       setF({ current_password: '', new_password: '' }); setDone(true);
+      if (me.must_change_password) window.location.assign('/');
     });
   };
   return (
@@ -78,6 +81,70 @@ function Account() {
       <p className="muted" style={{ margin: 0 }}>بعد التغيير تُغلق جلساتك على الأجهزة الأخرى في كل الشركات.</p>
       <div><button className="primary" disabled={busy}>حفظ</button></div>
     </form>
+  );
+}
+
+/** Two-step login with an authenticator app, and the one-time recovery codes. */
+function TwoStep() {
+  const st = useLoad(() => api<{ enabled: boolean; recovery_codes_left: number }>('/auth/mfa'));
+  const act = useAction();
+  const [setup, setSetup] = useState<{ secret: string; otpauth_url: string } | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [pw, setPw] = useState('');
+  const [code, setCode] = useState('');
+  const [mode, setMode] = useState<'idle' | 'disable' | 'regen'>('idle');
+  useEffect(() => { if (setup) QRCode.toDataURL(setup.otpauth_url, { margin: 1, width: 180 }).then(setQr).catch(() => setQr(null)); }, [setup]);
+  const reset = () => { setPw(''); setCode(''); setMode('idle'); };
+  const start = (e: React.FormEvent) => { e.preventDefault(); void act.run(async () => { setSetup(await api('/auth/mfa/setup', { method: 'POST', body: { current_password: pw } })); setPw(''); }); };
+  const confirm = (e: React.FormEvent) => { e.preventDefault(); void act.run(async () => {
+    const r = await api<{ recovery_codes: string[] }>('/auth/mfa/enable', { method: 'POST', body: { code } });
+    setCodes(r.recovery_codes); setSetup(null); reset(); await st.reload();
+  }); };
+  const disable = (e: React.FormEvent) => { e.preventDefault(); void act.run(async () => {
+    await api('/auth/mfa/disable', { method: 'POST', body: { current_password: pw, code } }); setCodes(null); reset(); await st.reload();
+  }); };
+  const regen = (e: React.FormEvent) => { e.preventDefault(); void act.run(async () => {
+    const r = await api<{ recovery_codes: string[] }>('/auth/mfa/recovery-codes', { method: 'POST', body: { code } });
+    setCodes(r.recovery_codes); reset(); await st.reload();
+  }); };
+  const codeField = (label = 'رمز من تطبيق المصادقة') => (
+    <label className="field">{label}<input className="num" dir="ltr" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required /></label>
+  );
+  const pwField = <label className="field">كلمة المرور الحالية<input type="password" dir="ltr" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>;
+  return (
+    <div className="card form" style={{ maxWidth: 520 }}>
+      <h2>التحقق بخطوتين</h2>
+      <ErrorBox error={st.error ?? act.error} />
+      {codes && (
+        <div className="alert ok">
+          <b>احفظ رموز الاسترداد الآن.</b> لن تظهر مرة أخرى، وكل رمز يعمل مرة واحدة إذا فقدت هاتفك.
+          <pre className="num" dir="ltr" style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap' }}>{codes.join('\n')}</pre>
+        </div>
+      )}
+      {st.data && !st.data.enabled && !setup && (
+        <form className="form" onSubmit={start}>
+          <p className="muted" style={{ margin: 0 }}>بعد التفعيل يطلب الدخول رمزًا من تطبيق مصادقة (Google Authenticator أو Microsoft Authenticator أو غيرهما) إضافة إلى كلمة المرور.</p>
+          {pwField}
+          <div><button className="primary" disabled={act.busy}>تفعيل</button></div>
+        </form>
+      )}
+      {setup && (
+        <form className="form" onSubmit={confirm}>
+          <p style={{ margin: 0 }}>امسح الرمز بتطبيق المصادقة، أو أدخل المفتاح يدويًا، ثم اكتب الرمز الذي يظهر.</p>
+          {qr && <img src={qr} alt="رمز QR لتطبيق المصادقة" width={180} height={180} />}
+          <p className="num" dir="ltr" style={{ margin: 0, wordBreak: 'break-all' }}>{setup.secret}</p>
+          {codeField()}
+          <div className="row"><button className="primary" disabled={act.busy}>تأكيد التفعيل</button><button type="button" onClick={() => setSetup(null)}>إلغاء</button></div>
+        </form>
+      )}
+      {st.data?.enabled && <>
+        <p style={{ margin: 0 }}><Badge tone="success">مفعّل</Badge> <span className="muted">رموز الاسترداد المتبقية: <span className="num">{st.data.recovery_codes_left}</span></span></p>
+        {mode === 'idle' && <div className="row"><button onClick={() => setMode('regen')}>رموز استرداد جديدة</button><button className="danger" onClick={() => setMode('disable')}>إيقاف التحقق بخطوتين</button></div>}
+        {mode === 'regen' && <form className="form" onSubmit={regen}>{codeField()}<div className="row"><button className="primary" disabled={act.busy}>إنشاء رموز جديدة</button><button type="button" onClick={reset}>إلغاء</button></div></form>}
+        {mode === 'disable' && <form className="form" onSubmit={disable}>{pwField}{codeField('رمز من التطبيق أو رمز استرداد')}<div className="row"><button className="danger" disabled={act.busy}>إيقاف</button><button type="button" onClick={reset}>إلغاء</button></div></form>}
+      </>}
+    </div>
   );
 }
 
@@ -98,7 +165,7 @@ function Devices() {
           <thead><tr><th>الجهاز</th><th>بدأت</th><th>آخر نشاط</th><th></th></tr></thead>
           <tbody>{list.data?.map((d) => (
             <tr key={d.id}>
-              <td style={{ maxWidth: 260, overflowWrap: 'anywhere' }}><span dir="ltr" className="num">{(d.user_agent ?? 'غير معروف').slice(0, 80)}</span>{d.ip && <div className="muted num" dir="ltr">{d.ip}</div>}</td>
+              <td style={{ maxWidth: 260, overflowWrap: 'anywhere' }}><span dir="ltr" className="num">{(d.user_agent ?? 'غير معروف').slice(0, 48)}</span>{d.ip && <div className="muted num" dir="ltr">{d.ip}</div>}</td>
               <td className="num">{dt(d.started_at)}</td><td className="num">{dt(d.last_active_at)}</td>
               <td>{d.current ? <Badge tone="success">هذا الجهاز</Badge> : <button className="small" disabled={act.busy} onClick={() => end(d.id)}>تسجيل خروج</button>}</td>
             </tr>
@@ -183,7 +250,53 @@ function Members() {
       </table></div>
     )}
     {adding && <AddMember onClose={() => setAdding(false)} onDone={() => { setAdding(false); void list.reload(); }} />}
+    {write && <Invitations />}
   </>;
+}
+
+interface Invitation { id: string; email: string; role: string; expires_at: string; expired: boolean }
+/** Invitation links: the person sets their own password; links are single use and expire. */
+function Invitations() {
+  const me = useMe();
+  const list = useLoad(() => api<{ data: Invitation[] }>('/members/invitations').then((r) => r.data));
+  const { f, bind, setF } = useForm({ email: '', role_code: 'dispatcher' });
+  const act = useAction();
+  const [made, setMade] = useState<{ url: string; emailed: boolean } | null>(null);
+  const roles = ASSIGNABLE.filter((r) => r !== 'driver' && r !== 'customer' && (r !== 'owner' || me.role === 'owner'));
+  const invite = (e: React.FormEvent) => { e.preventDefault(); void act.run(async () => {
+    const r = await api<{ invite_url: string; emailed: boolean }>('/members/invitations', { method: 'POST', body: f });
+    setMade({ url: r.invite_url, emailed: r.emailed }); setF({ ...f, email: '' }); await list.reload();
+  }); };
+  const revoke = (id: string) => act.run(async () => { await api(`/members/invitations/${id}`, { method: 'DELETE' }); await list.reload(); });
+  return (
+    <div className="card form">
+      <h2>الدعوات</h2>
+      <p className="muted" style={{ margin: 0 }}>أرسل رابط دعوة بدل كلمة مرور أولى: يختار الشخص كلمة مروره بنفسه، والرابط يعمل مرة واحدة خلال 7 أيام.</p>
+      <ErrorBox error={list.error ?? act.error} />
+      <form className="row" onSubmit={invite}>
+        <input {...bind('email')} type="email" dir="ltr" placeholder="البريد الإلكتروني" required style={{ maxWidth: 260 }} />
+        <select {...bind('role_code')} style={{ width: 'auto' }}>{roles.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select>
+        <button disabled={act.busy}>إنشاء دعوة</button>
+      </form>
+      {made && (
+        <div className="alert ok">
+          {made.emailed ? 'أُرسل الرابط بالبريد. ' : 'انسخ الرابط وأرسله للشخص (لا يظهر مرة أخرى): '}
+          <span className="num" dir="ltr" style={{ wordBreak: 'break-all' }}>{made.url}</span>
+          {' '}<button type="button" className="small" onClick={() => void navigator.clipboard?.writeText(made.url)}>نسخ</button>
+        </div>
+      )}
+      {list.data && list.data.length > 0 && (
+        <div className="tbl-wrap"><table>
+          <thead><tr><th>البريد</th><th>الدور</th><th>تنتهي</th><th></th></tr></thead>
+          <tbody>{list.data.map((i) => (
+            <tr key={i.id}><td className="num" dir="ltr" style={{ textAlign: 'right' }}>{i.email}</td><td>{ROLE[i.role] ?? i.role}</td>
+              <td className="num">{i.expired ? <Badge>منتهية</Badge> : dt(i.expires_at)}</td>
+              <td><button className="small danger" disabled={act.busy} onClick={() => revoke(i.id)}>إلغاء</button></td></tr>
+          ))}</tbody>
+        </table></div>
+      )}
+    </div>
+  );
 }
 
 function AddMember({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {

@@ -47,3 +47,18 @@
 **متبقٍ**: بيانات القطاعات غير المرتبطة بمهمة أو مركبة (مواقع العملاء، المسارات، قوائم الأصناف) على مستوى الكيان القانوني؛ والقطاعات تُنشئ مهامها بلا فرع (يُضبط لاحقًا من صفحة المهمة). حقل فرع في نماذج القطاعات = دفعة لاحقة.
 
 **التراجع**: `DROP POLICY branch_scope ON ops.task; DROP POLICY branch_scope ON fleet.asset; DROP POLICY branch_scope ON workforce.worker; DROP POLICY branch_scope ON ops.rental_agreement; DROP FUNCTION core.branch_visible(uuid); DELETE FROM public.schema_migrations WHERE version='0045_branch_scope';`
+
+## 2026-12-03 — أمان C: الهوية المؤسسية (S8)
+
+**ما تغيّر**
+- `db/migrations/0046_mfa_invitations.sql`: أعمدة `mfa_secret_enc`, `mfa_pending_enc`, `mfa_enabled_at`, `mfa_last_step`, `must_change_password` على `org.app_user`؛ جدولا `auth.recovery_code` و `org.invitation` (RLS بالشركة). جديد فقط، لا تعديل بيانات.
+- `apps/api/src/auth/totp.ts` (RFC 6238 بلا مكتبات)، `mfa.service.ts`، مسارات `/v1/auth/mfa*` و `/v1/auth/invitations*`، `/v1/members/invitations`، حارس `password_change_required`.
+- الويب: خطوة الرمز في الدخول والاستعادة، بطاقة «التحقق بخطوتين» مع QR، بطاقة الدعوات، صفحة `/invite`، شاشة تغيير كلمة المرور الإجبارية (اللوحة وبوابة العميل والموظف).
+- تطبيق السائق: خطوة الرمز بعد الدخول.
+- متغير اختياري `MFA_SECRET_KEY` (32 حرفًا أو أكثر، مُمرَّر في `deploy/docker-compose.yml`)؛ بدونه يُشتق المفتاح من `AUTH_JWT_SECRET`. **تغيير `AUTH_JWT_SECRET` لاحقًا دون ضبط `MFA_SECRET_KEY` يُبطل 2FA المفعّل** — يُنصح بضبط `MFA_SECRET_KEY` قبل النشر.
+
+**الاختبارات**: API 507 PASS، 0 SKIP (منها `totp.spec` 9 و `identity.e2e` 5 جديدة). DB 70/70 على قاعدة جديدة (الترحيل مرتين). متصفح smoke(24)/delivery(11)/internal(10)/distribution(6)/concrete(9)/staffing(12) PASS، وتدفق 2FA + الدعوة + التغيير الإجباري في البوابة يدويًا PASS.
+
+**متبقٍ**: التحقق من البريد وإرسال الدعوة بالبريد BLOCKED حتى SMTP؛ إلزام 2FA للمالك سياسةً؛ خطوة السائق NOT VERIFIED على جهاز.
+
+**التراجع**: إعادة نشر الصور السابقة يكفي. لحذف الإضافات: `DROP TABLE org.invitation; DROP TABLE auth.recovery_code; ALTER TABLE org.app_user DROP COLUMN mfa_secret_enc, DROP COLUMN mfa_pending_enc, DROP COLUMN mfa_enabled_at, DROP COLUMN mfa_last_step, DROP COLUMN must_change_password; DELETE FROM public.schema_migrations WHERE version='0046_mfa_invitations';`

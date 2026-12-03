@@ -29,9 +29,11 @@ export const DEFAULT_RULES: Record<string, Rule> = {
   refresh_ip: { count: 300, windowSec: 60 },
   token_ip: { count: 60, windowSec: 60 },
   public_track_ip: { count: 120, windowSec: 60 },
+  mfa_verify_ip: { count: 30, windowSec: 10 * 60 },
+  invitation_ip: { count: 30, windowSec: 10 * 60 },
 };
 
-export type Scope = 'login' | 'register' | 'otp_request' | 'otp_verify' | 'forgot' | 'reset' | 'refresh' | 'token' | 'public_track';
+export type Scope = 'login' | 'register' | 'otp_request' | 'otp_verify' | 'forgot' | 'reset' | 'refresh' | 'token' | 'public_track' | 'mfa_verify' | 'invitation';
 export const RATE_KEY = 'rate_limit_scope';
 /** Puts a route under the limits named `<scope>_ip` and `<scope>_account`. Use with @UseGuards(RateLimitGuard). */
 export const RateLimit = (scope: Scope) => SetMetadata(RATE_KEY, scope);

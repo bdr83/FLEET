@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — security batch C (enterprise identity)
+- Two-step sign-in with an authenticator app (TOTP, RFC 6238) and 10 one-time recovery codes; secrets encrypted at rest (AES-256-GCM), codes cannot be replayed, wrong codes count toward the account lock. Applies to email, phone and password-reset sign-in in the dashboard and the driver app.
+- Invitation links: single use, 7 days by default, revocable, scoped to the company; an existing account must prove its password, a new one sets its own. Sent by email only when SMTP is configured; otherwise the link is shown once to the admin.
+- A first password set by an admin must be changed at first sign-in; every other route answers 403 `password_change_required` until then.
+- Migration `0046_mfa_invitations` (new columns and tables only).
+
 ## Unreleased — security batch B (branch scope)
 - Branch scope enforced by PostgreSQL row-level security on every table with `branch_id` (tasks, vehicles, workers, rental agreements); every screen, including sector screens, inherits it. Migration `0045_branch_scope`.
 

@@ -7,6 +7,7 @@ import { OtpService, SMS_SENDER } from './auth/otp.service';
 import { smsSenderFromEnv } from './auth/sms';
 import { MAIL_SENDER, mailSenderFromEnv } from './auth/mail';
 import { PasswordService } from './auth/password.service';
+import { MfaService } from './auth/mfa.service';
 import { SessionService } from './auth/session.service';
 import { AuthGuard } from './auth/auth.guard';
 import { TenantsController } from './tenants/tenants.controller';
@@ -65,6 +66,7 @@ import { MaintenanceService } from './maintenance/maintenance.service';
     DbService,
     OtpService,
     PasswordService,
+    MfaService,
     SessionService,
     AuthGuard,
     MaintenanceService,

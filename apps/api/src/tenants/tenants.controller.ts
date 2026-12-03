@@ -4,7 +4,7 @@ import { DbService } from '../db/db.service';
 import { audit } from '../common/audit';
 import { SessionService } from '../auth/session.service';
 import { bearer, verifyUserToken } from '../auth/tokens';
-import { AuthContext, AuthGuard, Perm } from '../auth/auth.guard';
+import { AuthContext, AuthGuard, Perm, AllowPendingPasswordChange } from '../auth/auth.guard';
 import { Auth } from '../auth/auth.decorator';
 import { PACKS, parsePacks } from '../common/packs';
 
@@ -51,17 +51,19 @@ export class TenantsController {
   @Get('me')
   @UseGuards(AuthGuard)
   @Perm('org:read')
+  @AllowPendingPasswordChange()
   me(@Auth() a: AuthContext) {
     return this.db.withTenant(a, async (c) => {
       const t = (await c.query('SELECT name, status, packs FROM org.tenant WHERE id = $1', [a.tenantId])).rows[0];
-      const u = (await c.query('SELECT phone, email, display_name FROM org.app_user WHERE id = $1', [a.userId])).rows[0];
+      const u = (await c.query('SELECT phone, email, display_name, mfa_enabled_at IS NOT NULL AS mfa, must_change_password FROM org.app_user WHERE id = $1', [a.userId])).rows[0];
       const entities = (await c.query(
         `SELECT id, name, country, currency, timezone FROM org.legal_entity WHERE cardinality($1::uuid[]) = 0 OR id = ANY($1::uuid[]) ORDER BY name`,
         [a.entityIds])).rows;
       return { user_id: a.userId, phone: u?.phone ?? null, email: u?.email ?? null, display_name: u?.display_name ?? null,
                tenant_id: a.tenantId, tenant_name: t?.name ?? null, tenant_status: t?.status ?? null, packs: t?.packs ?? [],
                role: a.roleCode, permissions: a.permissions,
-               scope: { legal_entity_ids: a.entityIds, branch_ids: a.branchIds }, legal_entities: entities };
+               scope: { legal_entity_ids: a.entityIds, branch_ids: a.branchIds }, legal_entities: entities,
+               mfa_enabled: !!u?.mfa, must_change_password: !!u?.must_change_password };
     });
   }
 

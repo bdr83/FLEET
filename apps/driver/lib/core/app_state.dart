@@ -75,7 +75,26 @@ class AppState extends ChangeNotifier {
   Future<List<Map<String, dynamic>>> signInWithPassword(String email, String password) async =>
       _afterLogin(await api.postPublic('/v1/auth/login', {'email': email.trim(), 'password': password}));
 
+  /// Set when the account has two-step login on: the next step is [verifyMfa].
+  String? _mfaToken;
+  bool get mfaPending => _mfaToken != null;
+
+  /// Second step: a 6-digit authenticator code, or a recovery code (longer).
+  Future<List<Map<String, dynamic>>> verifyMfa(String code) async {
+    final c = code.trim();
+    final r = await api.postPublic('/v1/auth/mfa/verify', {
+      'mfa_token': _mfaToken,
+      if (c.length > 6) 'recovery_code': c else 'code': c,
+    });
+    _mfaToken = null;
+    return _afterLogin(r);
+  }
+
   Future<List<Map<String, dynamic>>> _afterLogin(dynamic r) async {
+    if (r['mfa_required'] == true) {
+      _mfaToken = r['mfa_token'] as String?;
+      return [];
+    }
     _userToken = r['user_token'];
     final ms = (r['memberships'] as List).map((m) => Map<String, dynamic>.from(m)).toList();
     final drivers = ms.where((m) => m['role_code'] == 'driver').toList();

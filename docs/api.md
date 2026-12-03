@@ -18,6 +18,16 @@
 | POST | `/auth/token` | `{tenant_id}` بـ user_token → `access_token` (15 دقيقة) + `refresh_token` (30 يومًا) |
 | POST | `/auth/refresh` | تدوير؛ إعادة استخدام رمز قديم تلغي كل جلسات المستخدم في الشركة |
 | POST | `/auth/logout` | يلغي refresh token |
+| POST | `/auth/mfa/verify` | `{mfa_token, code}` أو `{mfa_token, recovery_code}` → `user_token` + الشركات. أي دخول لحساب مفعّل عليه 2FA يعيد `{mfa_required: true, mfa_token}` (5 دقائق) بدل `user_token` |
+| GET | `/auth/mfa` | حالة 2FA وعدد رموز الاسترداد المتبقية (access_token) |
+| POST | `/auth/mfa/setup` | `{current_password}` → `{secret, otpauth_url}` |
+| POST | `/auth/mfa/enable` | `{code}` → `{recovery_codes}` تُعرض مرة واحدة |
+| POST | `/auth/mfa/disable` | `{current_password, code}` |
+| POST | `/auth/mfa/recovery-codes` | `{code}` رموز جديدة تلغي القديمة |
+| GET | `/auth/invitations/:token` | بيانات الدعوة (الشركة، الدور، البريد، وهل للبريد حساب) |
+| POST | `/auth/invitations/accept` | `{token, password, display_name?}` → `user_token` + الشركات. حساب قائم يثبت كلمة مروره، جديد يضع كلمة مروره. الرابط لمرة واحدة |
+
+حساب أضافه مدير بكلمة مرور أولى يتلقى `password_change_required: true`، وكل مسار عدا `/me` وتغيير كلمة المرور يرد 403 `password_change_required` حتى يغيّرها.
 
 إضافة عضو (`POST /members`) تقبل `phone` أو `email`، ومع البريد كلمة مرور أولى اختيارية `password` تُطبَّق فقط إن لم يكن للحساب كلمة مرور.
 
@@ -42,6 +52,8 @@
 | POST | `/members` | members:write | `{phone, role_code, scope_legal_entity_ids?, scope_branch_ids?, valid_until?}` |
 | PATCH | `/members/:id` | members:write | تغيير الدور أو النطاق أو مدة الصلاحية |
 | DELETE | `/members/:id` | members:write | إلغاء فوري + إلغاء الجلسات |
+| GET/POST | `/members/invitations` | members:read / members:write | `{email, role_code, scope_*?, expires_days? (1–30)}` → `invite_url` يُعرض مرة واحدة، ويُرسل بالبريد إن كان SMTP مضبوطًا |
+| DELETE | `/members/invitations/:id` | members:write | إلغاء دعوة لم تُقبل |
 | GET | `/audit-log` | members:read | آخر 200 حدث |
 
 قواعد: المالك وحده يمنح دور المالك أو يعدّل مالكًا، ولا تبقى مؤسسة بلا مالك.

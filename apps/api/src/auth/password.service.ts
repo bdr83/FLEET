@@ -87,7 +87,7 @@ export class PasswordService {
         `UPDATE auth.password_reset SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING user_id`, [sha(token)]);
       const id = r.rows[0]?.user_id as string | undefined;
       if (!id) return null;
-      await c.query(`UPDATE org.app_user SET password_hash = $2, password_changed_at = now(), failed_logins = 0, locked_until = NULL WHERE id = $1`, [id, hash]);
+      await c.query(`UPDATE org.app_user SET password_hash = $2, password_changed_at = now(), failed_logins = 0, locked_until = NULL, must_change_password = false WHERE id = $1`, [id, hash]);
       await c.query('UPDATE auth.password_reset SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [id]);
       return id;
     });
@@ -101,6 +101,6 @@ export class PasswordService {
     const u = await this.db.withoutTenant(async (c) => (await c.query('SELECT password_hash FROM org.app_user WHERE id = $1', [userId])).rows[0]);
     if (u?.password_hash && !(typeof current === 'string' && await verifyPassword(current, u.password_hash))) throw new UnauthorizedException('wrong current password');
     const hash = await hashPassword(next as string);
-    await this.db.withoutTenant((c) => c.query('UPDATE org.app_user SET password_hash = $2, password_changed_at = now() WHERE id = $1', [userId, hash]));
+    await this.db.withoutTenant((c) => c.query('UPDATE org.app_user SET password_hash = $2, password_changed_at = now(), must_change_password = false WHERE id = $1', [userId, hash]));
   }
 }
