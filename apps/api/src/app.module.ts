@@ -21,6 +21,8 @@ import { DispatchController } from './dispatch/dispatch.controller';
 import { TrackingController } from './tracking/tracking.controller';
 import { TelematicsController, TelematicsIngestController } from './telematics/telematics.controller';
 import { TelematicsService } from './telematics/telematics.service';
+import { AlertsService } from './telematics/alerts.service';
+import { AlertsController } from './telematics/alerts.controller';
 import { ReportsController } from './reports/reports.controller';
 import { CustomersController } from './crm/customers.controller';
 import { ContractsController } from './crm/contracts.controller';
@@ -63,7 +65,7 @@ import { MiddlewareConsumer, NestModule, RequestMethod } from '@nestjs/common';
 import { MaintenanceService } from './maintenance/maintenance.service';
 
 @Module({
-  controllers: [HealthController, AuthController, TenantsController, MembersController, OrgController, AssetsController, WorkersController, DocumentsController, DriverController, DispatchController, TrackingController, TelematicsController, TelematicsIngestController, ReportsController, CustomersController, ContractsController, PortalController, MaintenanceController, ExpensesController, InvoicesController, PaymentsController, DeliveryController, ConcreteController, StaffingController, InternalController, DistributionController, FreightController, ColdchainController, CourierController, WarehouseController, EcommerceController, EcomApiController, ShuttleController, EquipmentController, RentalController, ServiceController, MovingController, ContainersController, TankersController, SchoolController, TaxiController, TourController, OilgasController, CranesController, WasteController, UtilitiesController, SecurityController, PestController, LandscapeController, TrackController, FilesController, TasksController],
+  controllers: [HealthController, AuthController, TenantsController, MembersController, OrgController, AssetsController, WorkersController, DocumentsController, DriverController, DispatchController, TrackingController, TelematicsController, TelematicsIngestController, AlertsController, ReportsController, CustomersController, ContractsController, PortalController, MaintenanceController, ExpensesController, InvoicesController, PaymentsController, DeliveryController, ConcreteController, StaffingController, InternalController, DistributionController, FreightController, ColdchainController, CourierController, WarehouseController, EcommerceController, EcomApiController, ShuttleController, EquipmentController, RentalController, ServiceController, MovingController, ContainersController, TankersController, SchoolController, TaxiController, TourController, OilgasController, CranesController, WasteController, UtilitiesController, SecurityController, PestController, LandscapeController, TrackController, FilesController, TasksController],
   providers: [
     DbService,
     OtpService,
@@ -73,6 +75,7 @@ import { MaintenanceService } from './maintenance/maintenance.service';
     AuthGuard,
     MaintenanceService,
     TelematicsService,
+    AlertsService,
     { provide: SMS_SENDER, useFactory: () => smsSenderFromEnv() },
     { provide: MAIL_SENDER, useFactory: () => mailSenderFromEnv() },
   ],

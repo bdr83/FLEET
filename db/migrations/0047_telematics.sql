@@ -98,7 +98,8 @@ CREATE TABLE geo.vehicle_state (
 
 GRANT SELECT, INSERT, UPDATE ON fleet.telematics_device, fleet.device_installation, geo.vehicle_state TO app_rw;
 GRANT SELECT, INSERT, UPDATE ON geo.telemetry_point TO app_rw;  -- UPDATE: asset_id when an installation is recorded late
-GRANT DELETE ON geo.vehicle_state TO app_rw;
+-- history is never deleted by the application (retention drops whole partitions through the definer function)
+REVOKE DELETE, TRUNCATE ON fleet.telematics_device, fleet.device_installation, geo.telemetry_point, geo.vehicle_state FROM app_rw;
 -- partitions are reached through the parent only (its RLS policy applies there)
 REVOKE ALL ON geo.telemetry_point_default FROM app_rw;
 

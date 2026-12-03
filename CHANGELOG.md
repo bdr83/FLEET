@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — batch 7 (trips, geofences, alerts)
+- Trips and stops per vehicle and day from the tracker (ignition or movement, GPS jumps ignored, idling).
+- Geofences: circles and polygons, enter and exit detection.
+- Alert rules: overspeed (optionally inside a zone), zone enter/exit, low voltage, unplug, after-hours use (Kuwait time), device offline; cooldown per vehicle, no duplicates on resend; acknowledgement with a note.
+- Screens: vehicle alerts with rules and zones; today's trips on the vehicle.
+- Migration `0048_geofences_alerts` (new tables only). Telematics tables refuse DELETE from the application.
+
 ## Unreleased — batch 6 (Teltonika gateway)
 - Teltonika Codec 8 / 8E decoder checked against the packets published by Teltonika (CRC-16, partial and back-to-back packets, IO mapping to the common telemetry model).
 - TCP gateway as its own process (`node dist/gateway.js`): IMEI handshake against registered Teltonika devices, acknowledgement only after the points are committed, resend-safe.

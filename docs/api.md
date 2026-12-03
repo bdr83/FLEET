@@ -148,6 +148,20 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 | GET | `/assets/:id/track?from=&to=` | fleet:read | مسار المركبة من جهازها (افتراضيًا آخر 24 ساعة، حتى 7 أيام، 10,000 نقطة) مع المسافة وأعلى سرعة وفرق العداد |
 | POST | `/telematics/ingest` | ترويسة `X-Device-Key` | `{points: [{recorded_at, lat?, lng?, speed_kmh?, heading?, altitude_m?, satellites?, hdop?, ignition?, movement?, odometer_km?, engine_hours?, ext_voltage?, battery_voltage?, fuel_pct?, fuel_l?, temp1_c?, temp2_c?, event?, io?}]}` حتى 500 نقطة → `{received, stored, duplicates, not_installed, out_of_window, invalid, errors}` |
 
+### المناطق والتنبيهات والرحلات
+
+| الطريقة | المسار | الصلاحية | الوصف |
+|---|---|---|---|
+| GET/POST | `/geofences` | fleet:read / fleet:write | `{name, kind: circle, center: [lat, lng], radius_m}` أو `{name, kind: polygon, points: [[lat, lng], ...]}` (3–200 زاوية، غير متقاطع) |
+| PATCH | `/geofences/:id` | fleet:write | `{name?, active?}`؛ لا حذف |
+| GET/POST | `/alert-rules` | fleet:read / fleet:write | `{name, kind, threshold?, geofence_id?, asset_ids? (null = الكل), params?, cooldown_min? (10)}`. الأنواع: `overspeed` (كم/س، ومع `geofence_id` داخل المنطقة فقط)، `geofence_enter`، `geofence_exit`، `low_voltage` (فولت)، `unplug`، `after_hours` (`params: {from, to}` بتوقيت الكويت)، `device_offline` (دقائق) |
+| PATCH | `/alert-rules/:id` | fleet:write | الاسم والحد والمركبات والدوام والتهدئة والتفعيل |
+| GET | `/alerts?status=open\|acknowledged\|all&kind=&asset_id=&before=` | fleet:read | الأحدث أولًا، 100 لكل صفحة مع `next_cursor`، و`open` عدد المفتوحة |
+| POST | `/alerts/:id/ack` | fleet:write | `{note?}`؛ مرة واحدة (409 بعدها) |
+| GET | `/assets/:id/trips?date=YYYY-MM-DD` | fleet:read | رحلات وتوقفات يوم بتوقيت الكويت مع المجاميع |
+
+تُقيَّم القواعد عند الاستقبال على النقاط الأحدث من آخر حالة للمركبة وبترتيبها الزمني. أول رؤية للمركبة تسجّل هل هي داخل المنطقة دون تنبيه. التنبيه نفسه (القاعدة + المركبة + الوقت) لا يُكتب مرتين، ولا يتكرر للمركبة قبل انقضاء `cooldown_min`. انقطاع الجهاز يُفحص كل 5 دقائق.
+
 ### بوابة Teltonika (TCP)
 
 عملية منفصلة `node dist/gateway.js` (المنفذ `TELTONIKA_PORT`، افتراضيًا 5027) تستقبل أجهزة Teltonika ببروتوكولها الثنائي Codec 8 و 8E: الجهاز يعرّف نفسه بالـ IMEI، والبوابة تقبله فقط إن كان مسجّلًا بمصنّع `teltonika` لشركة فعّالة، ثم تقرّ بكل حزمة بعد حفظها. القيم: 239 المحرك، 240 الحركة، 16 العداد (متر)، 66/67 الجهد (mV)، 72/73 حرارة Dallas، 84/89 الوقود، والباقي يُحفظ خامًا في `io`. للتجربة: `node scripts/teltonika-sim.js <host> <port> <imei>`.

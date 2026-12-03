@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { DbService } from './db/db.service';
 import { TelematicsService } from './telematics/telematics.service';
+import { AlertsService } from './telematics/alerts.service';
 import { TeltonikaGateway } from './telematics/teltonika-gateway';
 
 /**
@@ -11,7 +12,7 @@ import { TeltonikaGateway } from './telematics/teltonika-gateway';
 async function main() {
   const log = new Logger('Gateway');
   const db = new DbService();
-  const gw = new TeltonikaGateway(db, new TelematicsService());
+  const gw = new TeltonikaGateway(db, new TelematicsService(new AlertsService(db)));
   const port = await gw.start({ port: Number(process.env.TELTONIKA_PORT ?? 5027), maxConnections: Number(process.env.GATEWAY_MAX_CONNECTIONS ?? 5000) });
   log.log(`Teltonika gateway listening on ${port}`);
   const timer = setInterval(() => log.log(`stats ${JSON.stringify(gw.stats)}`), 15 * 60_000);

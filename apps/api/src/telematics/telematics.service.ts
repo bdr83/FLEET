@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { Point, readPoint } from './telemetry';
+import { AlertsService } from './alerts.service';
 
-export interface IngestResult { received: number; stored: number; duplicates: number; not_installed: number; out_of_window: number; invalid: number; errors: { index: number; reason: string }[] }
+export interface IngestResult { alerts?: number; received: number; stored: number; duplicates: number; not_installed: number; out_of_window: number; invalid: number; errors: { index: number; reason: string }[] }
 
 const COLS = `recorded_at timestamptz, lat float8, lng float8, speed_kmh real, heading real, altitude_m real, satellites smallint, hdop real,
   ignition boolean, movement boolean, odometer_km numeric, engine_hours numeric, ext_voltage real, battery_voltage real,
@@ -11,6 +12,8 @@ const COLS = `recorded_at timestamptz, lat float8, lng float8, speed_kmh real, h
 /** Stores telemetry for one device inside the device's company context (RLS applies). Shared by every ingestion path. */
 @Injectable()
 export class TelematicsService {
+  constructor(private readonly alerts: AlertsService) {}
+
   async ingest(c: PoolClient, tenantId: string, deviceId: string, raw: unknown[]): Promise<IngestResult> {
     const errors: { index: number; reason: string }[] = [];
     let outOfWindow = 0, invalid = 0;
@@ -49,6 +52,7 @@ export class TelematicsService {
     // The vehicle's last known state, from its primary device's open installation only.
     const inst = (await c.query(
       `SELECT asset_id, installed_at FROM fleet.device_installation WHERE device_id = $1 AND removed_at IS NULL AND is_primary`, [deviceId])).rows[0];
+    let alerts = 0;
     if (inst) {
       // Only points newer than the stored state count; each reading takes its newest value in the batch
       // (a point without a fuel reading does not erase the fuel level reported a minute earlier).
@@ -78,8 +82,9 @@ export class TelematicsService {
               WHERE tenant_id = $1 AND asset_id = $2 AND (fix_at IS NULL OR fix_at < $3)`,
             [tenantId, inst.asset_id, fix.recorded_at, fix.lat, fix.lng]);
         }
+        alerts = await this.alerts.evaluate(c, tenantId, inst.asset_id, deviceId, [...mine].reverse());
       }
     }
-    return { ...base, stored: r.stored, duplicates: points.length - r.stored, not_installed: r.not_installed };
+    return { ...base, stored: r.stored, duplicates: points.length - r.stored, not_installed: r.not_installed, alerts };
   }
 }

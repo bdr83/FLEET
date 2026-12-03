@@ -103,3 +103,16 @@
 **للتشغيل لاحقًا (يحتاج موافقة)**: إضافة `telematics` إلى `COMPOSE_PROFILES` على الخادم، وفتح المنفذ 5027/TCP في جدار الحماية (يفضّل مقيّدًا بعناوين المشغّل)، وضبط الجهاز على عنوان الخادم والمنفذ ببروتوكول TCP و Codec 8.
 
 **التراجع**: إيقاف الخدمة (إزالة ملف التعريف). لا بيانات خاصة بها.
+
+## 2026-12-03 — الدفعة 7: الرحلات والمناطق والتنبيهات
+
+**ما تغيّر**
+- `db/migrations/0048_geofences_alerts.sql`: `fleet.geofence`، `fleet.alert_rule`، `fleet.alert` (فريد على القاعدة + المركبة + الوقت)، `geo.vehicle_zone`، دالة `fleet.offline_rule_tenants`. جداول الأجهزة والتنبيهات تمنع الحذف على `app_rw` (عُدّل 0047 أيضًا قبل نشره).
+- `apps/api/src/telematics/trips.ts` (كشف الرحلات)، `alerts.service.ts` (التقييم عند الاستقبال + فحص الانقطاع كل 5 دقائق)، `alerts.controller.ts`.
+- الويب: «تنبيهات المركبات» بثلاثة تبويبات، ورحلات اليوم في نافذة المركبة.
+
+**الاختبارات**: `trips.spec` (5)، `alerts.e2e` (8). API 537/537. DB 88/88 على قاعدة جديدة. smoke PASS. تدفق المنطقة + القواعد + التنبيهات + المراجعة + الرحلات يدويًا PASS.
+
+**حدود**: التنبيهات تظهر في الشاشة فقط؛ الإرسال بالبريد/SMS/push ينتظر المزوّدين. المناطق تُدخل بالإحداثيات (الرسم على الخريطة لاحقًا مع مزوّد الخرائط). الخريطة ما زالت polling (SSE لاحقًا). المكوث في المنطقة غير مدعوم بعد.
+
+**التراجع**: إعادة نشر الصور السابقة. لحذف الجداول: `DROP TABLE geo.vehicle_zone, fleet.alert, fleet.alert_rule, fleet.geofence; DROP FUNCTION fleet.offline_rule_tenants(); DELETE FROM public.schema_migrations WHERE version='0048_geofences_alerts';`

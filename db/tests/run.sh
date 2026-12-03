@@ -116,6 +116,16 @@ chk 22.6 err 'row-level security' "$SB $TP ('$A','$DA',now(),NULL,0)"
 chk 22.7 err 'permission denied' "$S SELECT count(*) FROM geo.telemetry_point_default"
 chk 22.8 err 'check constraint' "$S $TP ('$A','$DA',now() - interval '1 minute',NULL,999)"
 chk 22.9 err 'conflicting key' "$S INSERT INTO fleet.device_installation(id,tenant_id,device_id,asset_id,installed_at) VALUES (gen_random_uuid(),'$A','$DA','aaaaaaaa-0000-0000-0000-0000000000f1',now() - interval '2 hours'), (gen_random_uuid(),'$A','$DA','aaaaaaaa-0000-0000-0000-0000000000f1',now() - interval '1 hour')"
+chk 22.11 err 'permission denied' "$S DELETE FROM geo.telemetry_point"
 chk 22.10 err 'foreign key' "$S INSERT INTO fleet.device_installation(id,tenant_id,device_id,asset_id,installed_at) VALUES (gen_random_uuid(),'$A','$DA','bbbbbbbb-0000-0000-0000-0000000000f1',now())"
+# 23: المناطق والتنبيهات (0048)
+GF=cccccccc-0000-0000-0000-0000000000e1; RL=cccccccc-0000-0000-0000-0000000000e2
+chk 23.1 ok 'ok' "$S INSERT INTO fleet.geofence(id,tenant_id,name,kind,area) VALUES ('$GF','$A','zone','polygon',ST_GeogFromText('POLYGON((47.9 29.3,47.95 29.3,47.95 29.33,47.9 29.33,47.9 29.3))')) RETURNING 'ok'"
+chk 23.2 err 'check constraint' "$S INSERT INTO fleet.geofence(id,tenant_id,name,kind,area) VALUES (gen_random_uuid(),'$A','c','circle',ST_GeogFromText('POLYGON((47.9 29.3,47.95 29.3,47.95 29.33,47.9 29.3))'))"
+chk 23.3 err 'check constraint' "$S INSERT INTO fleet.alert_rule(id,tenant_id,name,kind) VALUES (gen_random_uuid(),'$A','r','geofence_enter')"
+chk 23.4 err 'foreign key' "$SB INSERT INTO fleet.alert_rule(id,tenant_id,name,kind,geofence_id) VALUES (gen_random_uuid(),'$B','r','geofence_enter','$GF')"
+chk 23.5 ok '1' "$S INSERT INTO fleet.alert_rule(id,tenant_id,name,kind,threshold) VALUES ('$RL','$A','s','overspeed',100); INSERT INTO fleet.alert(id,tenant_id,rule_id,kind,asset_id,occurred_at) VALUES (gen_random_uuid(),'$A','$RL','overspeed','aaaaaaaa-0000-0000-0000-0000000000f1','2026-12-03 08:00+03'); INSERT INTO fleet.alert(id,tenant_id,rule_id,kind,asset_id,occurred_at) VALUES (gen_random_uuid(),'$A','$RL','overspeed','aaaaaaaa-0000-0000-0000-0000000000f1','2026-12-03 08:00+03') ON CONFLICT DO NOTHING; SELECT count(*) FROM fleet.alert"
+chk 23.6 ok '^0' "$SB SELECT count(*) FROM fleet.alert"
+chk 23.7 err 'permission denied' "$S DELETE FROM fleet.alert"
 echo "PASS=$pass FAIL=$fail"
 [ "$fail" -eq 0 ]

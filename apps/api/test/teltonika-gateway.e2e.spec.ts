@@ -4,6 +4,7 @@ import request from 'supertest';
 import { auth, createApp, hasDb, onboard } from './helpers';
 import { DbService } from '../src/db/db.service';
 import { TelematicsService } from '../src/telematics/telematics.service';
+import { AlertsService } from '../src/telematics/alerts.service';
 import { TeltonikaGateway } from '../src/telematics/teltonika-gateway';
 import { encodeCodec8, encodeImei } from '../src/telematics/teltonika';
 import { validImei } from '../src/telematics/telemetry';
@@ -63,7 +64,7 @@ d('Teltonika gateway (Codec 8 over TCP)', () => {
     otherImei = imei();
     await http().post('/v1/telematics/devices').set(T).send({ vendor: 'jimi', imei: otherImei }).expect(201);
     db = new DbService();
-    gw = new TeltonikaGateway(db, new TelematicsService());
+    gw = new TeltonikaGateway(db, new TelematicsService(new AlertsService(db)));
     port = await gw.start({ port: 0, host: '127.0.0.1' });
   });
   afterAll(async () => { await gw.stop(); await db.onModuleDestroy(); await app.close(); });
