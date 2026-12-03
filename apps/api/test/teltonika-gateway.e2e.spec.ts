@@ -70,7 +70,8 @@ d('Teltonika gateway (Codec 8 over TCP)', () => {
   afterAll(async () => { await gw.stop(); await db.onModuleDestroy(); await app.close(); });
 
   it('refuses an unknown IMEI and a device registered under another vendor', async () => {
-    for (const im of ['356307042441013', otherImei]) {
+    // a fresh valid IMEI nobody registered (the published sample IMEI may exist in a shared test database)
+    for (const im of [imei(), otherImei]) {
       const dv = await Device.open(port);
       dv.s.write(encodeImei(im));
       expect((await dv.read(1)).toString('hex')).toBe('00');

@@ -22,6 +22,7 @@ export interface GatewayOptions { port: number; host?: string; maxConnections?: 
 export class TeltonikaGateway {
   private readonly log = new Logger('TeltonikaGateway');
   private server?: Server;
+  private readonly open = new Set<Socket>();
   readonly stats = { accepted: 0, refused: 0, packets: 0, records: 0, errors: 0 };
 
   constructor(private readonly db: DbService, private readonly svc: TelematicsService) {}
@@ -32,7 +33,9 @@ export class TeltonikaGateway {
     return new Promise((resolve) => this.server!.listen(o.port, o.host, () => resolve((this.server!.address() as { port: number }).port)));
   }
 
+  /** Stops listening and drops open connections: devices keep unacknowledged records and resend them after reconnecting. */
   stop(): Promise<void> {
+    for (const s of this.open) s.destroy();
     return new Promise((resolve) => (this.server ? this.server.close(() => resolve()) : resolve()));
   }
 
@@ -40,6 +43,8 @@ export class TeltonikaGateway {
     let buf = Buffer.alloc(0);
     let device: { device_id: string; tenant_id: string; imei: string } | null = null;
     let busy = false;
+    this.open.add(sock);
+    sock.on('close', () => this.open.delete(sock));
     sock.setNoDelay(true);
     sock.setTimeout(HANDSHAKE_MS);
     sock.on('timeout', () => sock.destroy());
