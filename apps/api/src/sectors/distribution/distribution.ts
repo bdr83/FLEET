@@ -40,7 +40,7 @@ export function onTime(doneAt: Date | string | null, windowTo: Date | string | n
 export const UNITS = ['piece', 'carton', 'crate', 'kg', 'liter', 'bag'] as const;
 export const SKU = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/;
 
-export interface Item { sku: string; name: string; qty: number; price: string; expiry?: string }
+export interface Item { sku: string; name: string; qty: number; price: string; expiry?: string; batch?: string }
 export type Qty = Record<string, number>;
 
 /** Quantities in thousandths so sums stay exact (3 decimals: kg, litres). */
@@ -117,4 +117,23 @@ export function reconcile(stops: { items: Item[]; delivered: Qty | null; returne
   }
   for (const r of rows.values()) r.back = (milli(r.loaded) - milli(r.delivered) + milli(r.returned)) / 1000;
   return [...rows.values()].sort((a, b) => a.sku.localeCompare(b.sku));
+}
+
+export const BATCH_NO = /^[A-Za-z0-9][A-Za-z0-9_./-]{0,39}$/;
+
+/** Whole days from the route date to the expiry date (negative when already expired). Both are YYYY-MM-DD. */
+export function daysLeft(expiry: string, on: string): number {
+  return Math.round((Date.parse(`${expiry}T00:00:00Z`) - Date.parse(`${on}T00:00:00Z`)) / 86_400_000);
+}
+
+/**
+ * Can goods with this expiry go out on this day? Expired on the day (expiry before the route date) is never loaded;
+ * with a product minimum, fewer days left than the minimum is refused too.
+ */
+export function shelfProblem(expiry: string | undefined, on: string, minDays: number | null): 'expired' | 'short_shelf_life' | null {
+  if (!expiry) return null;
+  const left = daysLeft(expiry, on);
+  if (left < 0) return 'expired';
+  if (minDays !== null && left < minDays) return 'short_shelf_life';
+  return null;
 }

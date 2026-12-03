@@ -8,6 +8,7 @@ import { createTask, parseWindow } from '../tasks/tasks.controller';
 import { approveShifts, SHIFT_SQL } from '../sectors/staffing/staffing.controller';
 import { firstName } from '../sectors/staffing/staffing';
 import { audit } from '../common/audit';
+import { loadSettlement, SETTLEMENT_COLS } from '../billing/settlements.controller';
 
 /** What a customer sees of a task: no internal ids of staff, and the driver only once the job is underway. */
 const COLS = `t.id, t.ref, t.status, t.sector_pack, lower(t.service_window) AS window_from, upper(t.service_window) AS window_to,
@@ -105,6 +106,25 @@ export class PortalController {
         [randomUUID(), a.tenantId, id, t.status, a.userId, randomUUID(), reason]);
       return (await c.query(`SELECT ${COLS} FROM ${FROM} WHERE t.id = $1`, [id])).rows[0];
     });
+  }
+
+  /** The merchant's COD settlement statements (confirmed and paid only; drafts stay internal). */
+  @Get('settlements')
+  @Perm('portal:own')
+  settlements(@Auth() a: AuthContext) {
+    const cid = this.customer(a);
+    return this.db.withTenant(a, async (c) => ({
+      data: (await c.query(
+        `SELECT ${SETTLEMENT_COLS} FROM billing.merchant_settlement s JOIN crm.customer cu ON cu.id = s.customer_id
+          WHERE s.customer_id = $1 AND s.status IN ('confirmed','paid') ORDER BY s.confirmed_at DESC LIMIT 100`, [cid])).rows,
+    }));
+  }
+
+  @Get('settlements/:id')
+  @Perm('portal:own')
+  settlement(@Auth() a: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    const cid = this.customer(a);
+    return this.db.withTenant(a, (c) => loadSettlement(c, id, cid));
   }
 
   /**

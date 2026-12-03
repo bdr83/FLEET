@@ -104,6 +104,27 @@
 
 **التراجع**: إيقاف الخدمة (إزالة ملف التعريف). لا بيانات خاصة بها.
 
+## 2026-12-03 — الدفعة 10: القطاعات الخمسة (1، 14، 20، 21، 29)
+
+**ما تغيّر**
+- القطاع 1: `db/migrations/0051_merchant_settlement.sql` (`billing.merchant_settlement` وأسطرها ومقاصّتها؛ فهرس جزئي يمنع دخول تحصيل COD كشفين؛ قيد مركّب جديد على `billing.cod_collection` بلا تغيير بيانات). `billing/settlements.controller.ts`، و`recordPayment` صار دالة مشتركة في `payments.controller.ts` (السلوك نفسه). بوابة العميل: `GET /portal/settlements`.
+- القطاع 21: `0052_keys_chargeback.sql` (`ops.key_set`، `ops.key_movement` إضافة فقط، `ops.department.monthly_budget`، `ops.department_chargeback` مع مشغّل يقفل المعتمد). `sectors/internal/office.controller.ts`؛ إرجاع المركبة يعيد مفاتيح الرحلة تلقائيًا؛ حساب التكلفة صار دالة مشتركة `departmentCosts`.
+- القطاع 29: `0053_dist_batches.sql` (`ops.dist_batch`، أعمدة `track_batches` و`min_shelf_days` على الأصناف، مشغّل يمنع إلغاء الاستدعاء). تخطيط المسار يرفض المنتهي والمستدعى والأقصر من حد الصنف. **تغيير سلوك**: صنف تاريخ صلاحيته قبل يوم المسار يُرفض الآن (عُدّل اختبار coldchain ليستخدم تاريخًا صالحًا).
+- القطاع 14: `0054_horizon_constants.sql` (دالة `ops.staffing_horizon_tenants`)، `staffing-horizon.service.ts` يمدّد الأفق كل 6 ساعات (يحترم `MAINTENANCE_DISABLED`)، `GET /staffing/horizon`. توليد المناوبات صار دالة مشتركة `generateShifts`.
+- القطاع 20: في 0054 جدول `ops.settings_proposal` ودور `expert` وأعمدة الاعتماد على `ops.concrete_settings`؛ `sectors/concrete/constants.controller.ts`. صلاحية جديدة `constants:approve`. لم تُضبط أي قيمة جديدة.
+
+**الاختبارات**: `settlements.e2e` (9)، `internal-office.e2e` (7)، `dist-batches.e2e` (6) + وحدتان في `distribution.spec`، `staffing-horizon.e2e` (3)، `concrete-constants.e2e` (5). API 593/593. DB 121/121 على قاعدة جديدة والترحيل مرتين.
+
+**حدود**: هذه الدفعة API وقاعدة بيانات واختبارات؛ شاشات الويب للتسويات والمفاتيح والدُفعات واعتماد الثوابت لم تُبنَ بعد (NOT VERIFIED في المتصفح). كشف التسوية المعتمد لا يُلغى من الواجهة (يحتاج قيد عكسي يدوي). قيم ثوابت الخرسانة ما زالت [تخمين] حتى يعتمدها خبير.
+
+**التراجع**: إعادة نشر الصور السابقة. لحذف الإضافات:
+`DROP TABLE ops.settings_proposal CASCADE; ALTER TABLE ops.concrete_settings DROP COLUMN approved_by, DROP COLUMN approved_at, DROP COLUMN expert_name, DROP COLUMN proposal_id; DELETE FROM org.role WHERE id='00000000-0000-4000-8000-000000000009'; DROP FUNCTION ops.staffing_horizon_tenants();`
+`DROP TABLE ops.dist_batch; DROP FUNCTION ops.dist_batch_recall_final(); ALTER TABLE ops.dist_product DROP COLUMN track_batches, DROP COLUMN min_shelf_days;`
+`DROP TABLE ops.department_chargeback, ops.key_movement, ops.key_set; DROP FUNCTION ops.chargeback_locked(); ALTER TABLE ops.department DROP COLUMN monthly_budget;`
+`DROP TABLE billing.merchant_settlement_offset, billing.merchant_settlement_line, billing.merchant_settlement; ALTER TABLE billing.cod_collection DROP CONSTRAINT cod_collection_tenant_id_key;`
+`DELETE FROM public.schema_migrations WHERE version IN ('0051_merchant_settlement','0052_keys_chargeback','0053_dist_batches','0054_horizon_constants');`
+(القيود المحاسبية التي نشرتها كشوف التسوية تبقى في الدفتر؛ تُعكس بقيود عكسية لا بالحذف.)
+
 ## 2026-12-03 — الدفعة 9: الفحص قبل الرحلة والصيانة التصحيحية
 
 **ما تغيّر**

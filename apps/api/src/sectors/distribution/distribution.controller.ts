@@ -7,7 +7,7 @@ import { DbService } from '../../db/db.service';
 import { audit } from '../../common/audit';
 import { pgToHttp, v } from '../../common/validate';
 import { createTask } from '../../tasks/tasks.controller';
-import { amount, celsius, checkDelivered, DISTRIBUTION, FAIL_REASONS, fils, inRange, Item, kwd, loadList, Qty, qty, qtyMap, reconcile, SKU, TEMP_CLASSES, TEMP_DEFAULTS, UNITS, valueFils } from './distribution';
+import { addQty, amount, BATCH_NO, celsius, checkDelivered, daysLeft, shelfProblem, DISTRIBUTION, FAIL_REASONS, fils, inRange, Item, kwd, loadList, Qty, qty, qtyMap, reconcile, SKU, TEMP_CLASSES, TEMP_DEFAULTS, UNITS, valueFils } from './distribution';
 
 const ROUTE_SQL = `
   SELECT r.id, r.ref, r.legal_entity_id, r.route_date::text AS route_date, r.task_id, r.asset_id, a.plate_no, r.driver_worker_id, w.display_name AS driver_name,
@@ -35,7 +35,11 @@ const hm = (x: unknown, f: string, d: string) => {
   return x;
 };
 
-interface StopIn { window_from: string | null; window_to: string | null; name: string; customer_id: string | null; address: string | null; phone: string | null; lat: number | null; lng: number | null; payment: 'cash' | 'credit'; items: { sku: string; qty: number; price?: string; name?: string; expiry?: string }[] }
+interface StopIn { window_from: string | null; window_to: string | null; name: string; customer_id: string | null; address: string | null; phone: string | null; lat: number | null; lng: number | null; payment: 'cash' | 'credit'; items: { sku: string; qty: number; price?: string; name?: string; expiry?: string; batch?: string }[] }
+
+const BATCH_SQL = `SELECT b.id, b.legal_entity_id, b.product_id, p.sku, p.name, b.batch_no, b.produced_on::text, b.expiry_date::text, b.qty::text, b.status,
+  b.recall_reason, b.recalled_at, b.notes, b.created_at, (b.expiry_date - (now() AT TIME ZONE le.timezone)::date) AS days_left
+  FROM ops.dist_batch b JOIN ops.dist_product p ON p.id = b.product_id JOIN org.legal_entity le ON le.id = b.legal_entity_id`;
 
 @Controller('v1/distribution')
 @UseGuards(AuthGuard)
@@ -49,7 +53,7 @@ export class DistributionController {
   @Perm('tasks:read')
   products(@Auth() a: AuthContext) {
     return this.db.withTenant(a, async (c) => ({
-      data: (await c.query('SELECT id, legal_entity_id, sku, name, unit, price::text, active FROM ops.dist_product ORDER BY active DESC, sku')).rows,
+      data: (await c.query('SELECT id, legal_entity_id, sku, name, unit, price::text, active, track_batches, min_shelf_days FROM ops.dist_product ORDER BY active DESC, sku')).rows,
     }));
   }
 
@@ -62,15 +66,17 @@ export class DistributionController {
     const name = v.str(b?.name, 'name', { required: true, max: 120 })!;
     const unit = v.oneOf(b?.unit, 'unit', UNITS) ?? 'piece';
     const price = b?.price === undefined ? '0' : amount(b.price, 'price');
+    const track = v.bool(b?.track_batches, 'track_batches') ?? false;
+    const minShelf = v.int(b?.min_shelf_days, 'min_shelf_days', 0, 3650);
     return this.db.withTenant(a, async (c) => {
       const id = randomUUID();
       try {
-        await c.query('INSERT INTO ops.dist_product (id, tenant_id, legal_entity_id, sku, name, unit, price) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, a.tenantId, le, sku, name, unit, price]);
+        await c.query('INSERT INTO ops.dist_product (id, tenant_id, legal_entity_id, sku, name, unit, price, track_batches, min_shelf_days) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [id, a.tenantId, le, sku, name, unit, price, track, minShelf]);
       } catch (e) {
         if ((e as { code?: string }).code === '23505') throw new ConflictException('a product with this sku exists');
         return pgToHttp(e);
       }
-      return (await c.query('SELECT id, legal_entity_id, sku, name, unit, price::text, active FROM ops.dist_product WHERE id = $1', [id])).rows[0];
+      return (await c.query('SELECT id, legal_entity_id, sku, name, unit, price::text, active, track_batches, min_shelf_days FROM ops.dist_product WHERE id = $1', [id])).rows[0];
     });
   }
 
@@ -80,11 +86,94 @@ export class DistributionController {
     const name = v.str(b?.name, 'name', { max: 120 });
     const price = b?.price === undefined ? null : amount(b.price, 'price');
     const active = typeof b?.active === 'boolean' ? b.active : null;
+    const track = b?.track_batches === undefined ? null : v.bool(b.track_batches, 'track_batches');
+    const minShelf = b?.min_shelf_days === undefined ? undefined : v.int(b.min_shelf_days, 'min_shelf_days', 0, 3650);
     return this.db.withTenant(a, async (c) => {
-      const r = (await c.query(`UPDATE ops.dist_product SET name = COALESCE($2, name), price = COALESCE($3::numeric, price), active = COALESCE($4, active) WHERE id = $1
-          RETURNING id, legal_entity_id, sku, name, unit, price::text, active`, [id, name, price, active])).rows[0];
+      const r = (await c.query(`UPDATE ops.dist_product SET name = COALESCE($2, name), price = COALESCE($3::numeric, price), active = COALESCE($4, active),
+          track_batches = COALESCE($5, track_batches), min_shelf_days = CASE WHEN $6::boolean THEN $7::smallint ELSE min_shelf_days END WHERE id = $1
+          RETURNING id, legal_entity_id, sku, name, unit, price::text, active, track_batches, min_shelf_days`, [id, name, price, active, track, minShelf !== undefined, minShelf ?? null])).rows[0];
       if (!r) throw new NotFoundException();
       return r;
+    });
+  }
+
+  // ---- batches and expiry ----
+
+  /** Batches with days left (in the legal entity's local date). expiring_within narrows to batches due to expire within that many days. */
+  @Get('batches')
+  @Perm('tasks:read')
+  batches(@Auth() a: AuthContext, @Query('sku') sku?: string, @Query('status') status?: string, @Query('expiring_within') within?: string) {
+    const st = v.oneOf(status, 'status', ['active', 'recalled'] as const);
+    const days = within === undefined ? null : v.int(/^\d+$/.test(within) ? Number(within) : within, 'expiring_within', 0, 3650);
+    if (sku !== undefined && !SKU.test(sku)) throw new BadRequestException('sku invalid');
+    return this.db.withTenant(a, async (c) => ({
+      data: (await c.query(
+        `${BATCH_SQL} WHERE ($1::text IS NULL OR p.sku = $1) AND ($2::text IS NULL OR b.status = $2)
+            AND ($3::int IS NULL OR (b.status = 'active' AND b.expiry_date <= (now() AT TIME ZONE le.timezone)::date + $3::int))
+          ORDER BY b.expiry_date, p.sku, b.batch_no LIMIT 500`, [sku ?? null, st, days])).rows,
+    }));
+  }
+
+  @Post('batches')
+  @Perm('tasks:write')
+  addBatch(@Auth() a: AuthContext, @Body() b: Record<string, unknown>) {
+    const productId = v.uuid(b?.product_id, 'product_id', { required: true })!;
+    const no = batchNo(b?.batch_no, 'batch_no');
+    if (!no) throw new BadRequestException('batch_no required');
+    const expiry = v.date(b?.expiry_date, 'expiry_date');
+    if (!expiry) throw new BadRequestException('expiry_date required');
+    const produced = v.date(b?.produced_on, 'produced_on');
+    if (produced && produced > expiry) throw new BadRequestException('produced_on is after expiry_date');
+    const q = b?.qty === undefined || b?.qty === null ? null : qty(b.qty, 'qty', { zero: true });
+    const notes = v.str(b?.notes, 'notes', { max: 500 });
+    return this.db.withTenant(a, async (c) => {
+      const p = (await c.query('SELECT legal_entity_id FROM ops.dist_product WHERE id = $1', [productId])).rows[0];
+      if (!p) throw new BadRequestException('unknown product_id');
+      const id = randomUUID();
+      try {
+        await c.query(`INSERT INTO ops.dist_batch (id, tenant_id, legal_entity_id, product_id, batch_no, produced_on, expiry_date, qty, notes, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+          [id, a.tenantId, p.legal_entity_id, productId, no, produced, expiry, q, notes, a.userId]);
+      } catch (e) {
+        if ((e as { code?: string }).code === '23505') throw new ConflictException('this product already has a batch with this number');
+        return pgToHttp(e);
+      }
+      return (await c.query(`${BATCH_SQL} WHERE b.id = $1`, [id])).rows[0];
+    });
+  }
+
+  /** Recalls a batch for good: it can no longer be loaded, and routes still carrying it show in the exceptions. */
+  @Post('batches/:id/recall')
+  @HttpCode(200)
+  @Perm('tasks:write')
+  recall(@Auth() a: AuthContext, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: Record<string, unknown>) {
+    const reason = v.str(b?.reason, 'reason', { required: true, max: 300 })!;
+    return this.db.withTenant(a, async (c) => {
+      const cur = (await c.query('SELECT status FROM ops.dist_batch WHERE id = $1 FOR UPDATE', [id])).rows[0];
+      if (!cur) throw new NotFoundException();
+      if (cur.status === 'recalled') throw new ConflictException('batch is already recalled');
+      await c.query(`UPDATE ops.dist_batch SET status = 'recalled', recall_reason = $2, recalled_by = $3, recalled_at = now() WHERE id = $1`, [id, reason, a.userId]);
+      await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'dist_batch.recalled', targetType: 'dist_batch', targetId: id, after: { reason } });
+      return (await c.query(`${BATCH_SQL} WHERE b.id = $1`, [id])).rows[0];
+    });
+  }
+
+  /** Where a batch went: every stop that carried it, what was planned and what was delivered, and the stops not yet served. */
+  @Get('batches/:id/trace')
+  @Perm('tasks:read')
+  trace(@Auth() a: AuthContext, @Param('id', new ParseUUIDPipe()) id: string) {
+    return this.db.withTenant(a, async (c) => {
+      const bt = (await c.query(`${BATCH_SQL} WHERE b.id = $1`, [id])).rows[0];
+      if (!bt) throw new NotFoundException();
+      const stops = (await c.query(
+        `SELECT r.id AS route_id, r.ref AS route_ref, r.route_date::text, r.status AS route_status, s.task_id, s.seq, s.name, s.customer_id, cu.name AS customer_name,
+                (i->>'qty')::numeric::text AS planned, COALESCE((s.delivered->>(i->>'sku'))::numeric, 0)::text AS delivered, s.done_at, s.closed_reason
+           FROM ops.dist_stop s JOIN ops.dist_route r ON r.id = s.route_id LEFT JOIN crm.customer cu ON cu.id = s.customer_id
+           CROSS JOIN LATERAL jsonb_array_elements(s.items) i
+          WHERE r.legal_entity_id = $1 AND i->>'sku' = $2 AND i->>'batch' = $3 AND r.status <> 'canceled'
+          ORDER BY r.route_date, r.ref, s.seq`, [bt.legal_entity_id, bt.sku, bt.batch_no])).rows;
+      const delivered = stops.reduce((t, s) => addQty(t, Number(s.delivered)), 0);
+      return { batch: bt, delivered_total: delivered, customers: new Set(stops.filter((s) => Number(s.delivered) > 0).map((s) => s.customer_id ?? s.name)).size,
+        pending: stops.filter((s) => !s.done_at).length, stops };
     });
   }
 
@@ -131,7 +220,7 @@ export class DistributionController {
           if (seen.has(sku)) throw new BadRequestException(`stops[${i}]: ${sku} listed twice`);
           seen.add(sku);
           return { sku, qty: qty(it.qty, `stops[${i}].items[${j}].qty`), price: it.price === undefined ? undefined : amount(it.price, `stops[${i}].items[${j}].price`),
-            name: v.str(it.name, `stops[${i}].items[${j}].name`, { max: 120 }) ?? undefined, expiry: v.date(it.expiry, `stops[${i}].items[${j}].expiry`) ?? undefined };
+            name: v.str(it.name, `stops[${i}].items[${j}].name`, { max: 120 }) ?? undefined, expiry: v.date(it.expiry, `stops[${i}].items[${j}].expiry`) ?? undefined, batch: batchNo(it.batch, `stops[${i}].items[${j}].batch`) };
         }),
       };
     });
@@ -143,16 +232,34 @@ export class DistributionController {
       if (!w || w.legal_entity_id !== le || !['driver', 'courier'].includes(w.kind)) throw new BadRequestException('unknown driver_worker_id');
       if (w.status !== 'active') throw new ConflictException(`driver is ${w.status}`);
       // names and prices from the catalogue when the planner leaves them out
-      const catalogue = new Map<string, { name: string; price: string }>((await c.query(
-        'SELECT sku, name, price::text FROM ops.dist_product WHERE legal_entity_id = $1 AND active', [le])).rows.map((p) => [p.sku, p]));
+      const catalogue = new Map<string, { id: string; name: string; price: string; track_batches: boolean; min_shelf_days: number | null }>((await c.query(
+        'SELECT id, sku, name, price::text, track_batches, min_shelf_days FROM ops.dist_product WHERE legal_entity_id = $1 AND active', [le])).rows.map((p) => [p.sku, p]));
       const planned = stops.map((s, i) => ({
         ...s,
         items: s.items.map((it): Item => {
           const p = catalogue.get(it.sku);
           if (!p && (it.name === undefined || it.price === undefined)) throw new BadRequestException(`stops[${i}]: ${it.sku} is not in the catalogue (send name and price)`);
-          return { sku: it.sku, name: it.name ?? p!.name, qty: it.qty, price: it.price ?? p!.price, ...(it.expiry ? { expiry: it.expiry } : {}) };
+          return { sku: it.sku, name: it.name ?? p!.name, qty: it.qty, price: it.price ?? p!.price, ...(it.expiry ? { expiry: it.expiry } : {}), ...(it.batch ? { batch: it.batch } : {}) };
         }),
       }));
+      // batches and shelf life: a tracked product names its batch; the batch gives the expiry; expired, recalled or too-short goods stay in the warehouse
+      for (const [i, s] of planned.entries()) {
+        for (const it of s.items) {
+          const p = catalogue.get(it.sku);
+          if (p?.track_batches && !it.batch) throw new BadRequestException(`stops[${i}]: ${it.sku} needs a batch`);
+          if (it.batch) {
+            if (!p) throw new BadRequestException(`stops[${i}]: ${it.sku} is not in the catalogue, so it has no batches`);
+            const bt = (await c.query('SELECT status, expiry_date::text FROM ops.dist_batch WHERE product_id = $1 AND batch_no = $2', [p.id, it.batch])).rows[0];
+            if (!bt) throw new BadRequestException(`stops[${i}]: unknown batch ${it.batch} of ${it.sku}`);
+            if (bt.status === 'recalled') throw new ConflictException(`stops[${i}]: batch ${it.batch} of ${it.sku} is recalled`);
+            if (it.expiry && it.expiry !== bt.expiry_date) throw new BadRequestException(`stops[${i}]: ${it.sku} expiry does not match batch ${it.batch} (${bt.expiry_date})`);
+            it.expiry = bt.expiry_date;
+          }
+          const problem = shelfProblem(it.expiry, day, p?.min_shelf_days ?? null);
+          if (problem === 'expired') throw new BadRequestException(`stops[${i}]: ${it.sku} expired on ${it.expiry}`);
+          if (problem) throw new BadRequestException(`stops[${i}]: ${it.sku} has ${daysLeft(it.expiry!, day)} days left, below the product minimum of ${p!.min_shelf_days}`);
+        }
+      }
       for (const [i, s] of planned.entries()) {
         if (s.customer_id) {
           const cu = (await c.query('SELECT legal_entity_id FROM crm.customer WHERE id = $1', [s.customer_id])).rows[0];
@@ -337,8 +444,18 @@ export class DistributionController {
       const stops = (await c.query(`SELECT s.*, r.ref AS route_ref, r.route_date::text AS route_date, r.id AS route_id, w.display_name AS driver_name FROM (${STOP_SQL}) s
           JOIN ops.dist_route r ON r.id = s.route_id JOIN workforce.worker w ON w.id = r.driver_worker_id
          WHERE r.route_date >= current_date - 7 AND s.done_at IS NOT NULL ORDER BY r.route_date DESC, r.ref, s.seq LIMIT 1000`)).rows;
+      const batches_expiring = (await c.query(
+        `SELECT b.id, p.sku, p.name, b.batch_no, b.expiry_date::text, (b.expiry_date - (now() AT TIME ZONE le.timezone)::date) AS days_left
+           FROM ops.dist_batch b JOIN ops.dist_product p ON p.id = b.product_id JOIN org.legal_entity le ON le.id = b.legal_entity_id
+          WHERE b.status = 'active' AND b.expiry_date <= (now() AT TIME ZONE le.timezone)::date + 7 ORDER BY b.expiry_date LIMIT 200`)).rows;
+      const recalled_loaded = (await c.query(
+        `SELECT r.id AS route_id, r.ref AS route_ref, r.route_date::text, r.status, s.seq, s.name, i->>'sku' AS sku, i->>'batch' AS batch_no
+           FROM ops.dist_stop s JOIN ops.dist_route r ON r.id = s.route_id CROSS JOIN LATERAL jsonb_array_elements(s.items) i
+           JOIN ops.dist_product p ON p.legal_entity_id = r.legal_entity_id AND p.sku = i->>'sku'
+           JOIN ops.dist_batch b ON b.product_id = p.id AND b.batch_no = i->>'batch'
+          WHERE b.status = 'recalled' AND r.status IN ('planned','loaded','out') AND s.done_at IS NULL ORDER BY r.route_date, r.ref, s.seq LIMIT 200`)).rows;
       return {
-        not_loaded, late, unsettled, variance,
+        not_loaded, late, unsettled, variance, batches_expiring, recalled_loaded,
         short: stops.filter((s) => fils(s.cash_collected) < fils(s.cash_due)),
         failed: stops.filter((s) => s.closed_reason),
         returns: stops.filter((s) => s.returned && Object.keys(s.returned).length > 0),
@@ -502,4 +619,10 @@ export async function addReading(c: PoolClient, a: AuthContext, r: { route: stri
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
     [randomUUID(), a.tenantId, r.route, r.stop, r.reading, r.source, r.device, inRange(r.reading, route.temp_min, route.temp_max), r.at.toISOString(), a.userId, r.note, r.clientOpId]);
   return null;
+}
+
+function batchNo(val: unknown, field: string): string | undefined {
+  if (val === undefined || val === null || val === '') return undefined;
+  if (typeof val !== 'string' || !BATCH_NO.test(val)) throw new BadRequestException(`${field}: letters, digits, _ . / - (up to 40)`);
+  return val;
 }

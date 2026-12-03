@@ -82,6 +82,7 @@ export function pgToHttp(e: unknown): never {
   if (code === '23503') throw new BadRequestException(`unknown reference (${constraint})`);
   if (code === '23514') throw new BadRequestException(`invalid value (${constraint})`);
   if (code === '42501') throw new BadRequestException('outside your scope');
-  if (code === 'P0001' && (e as { message?: string }).message === 'vehicle_has_critical_defect') throw new ConflictException('vehicle_has_critical_defect');
+  const msg = (e as { message?: string }).message;
+  if (code === 'P0001' && ['vehicle_has_critical_defect', 'chargeback_approved', 'batch_recalled'].includes(msg ?? '')) throw new ConflictException(msg);
   throw e;
 }

@@ -7,7 +7,7 @@ import { DbService } from '../../db/db.service';
 import { audit } from '../../common/audit';
 import { pgToHttp, v } from '../../common/validate';
 import { createTask } from '../../tasks/tasks.controller';
-import { ageMinutes, CONCRETE, ConcreteSettings, m3, normalizeSite, planLoads, SETTINGS_COLS, settingsOf, Site, siteLine } from './concrete';
+import { ageMinutes, approvalOf, CONCRETE, ConcreteSettings, m3, normalizeSite, planLoads, SETTINGS_COLS, settingsOf, Site, siteLine } from './concrete';
 
 /** Load statuses that can still be changed or canceled by the office (the driver has not batched yet). */
 const UNSTARTED = ['ready', 'assigned', 'accepted'];
@@ -65,7 +65,7 @@ export class ConcreteController {
     const id = v.uuid(le, 'legal_entity_id', { required: true })!;
     return this.db.withTenant(a, async (c) => {
       if (!(await c.query('SELECT 1 FROM org.legal_entity WHERE id = $1', [id])).rowCount) throw new NotFoundException();
-      return { legal_entity_id: id, ...(await settingsOf(c, id)) };
+      return { legal_entity_id: id, ...(await settingsOf(c, id)), approval: await approvalOf(c, id) };
     });
   }
 
@@ -83,6 +83,8 @@ export class ConcreteController {
     };
     return this.db.withTenant(a, async (c) => {
       if (!(await c.query('SELECT 1 FROM org.legal_entity WHERE id = $1', [le])).rowCount) throw new BadRequestException('unknown legal_entity_id');
+      // once an expert has approved the constants, they change only through a new approved proposal
+      if ((await approvalOf(c, le)).status === 'approved') throw new ConflictException('the constants are expert-approved: send a proposal (POST /v1/concrete/settings/proposals)');
       const before = await settingsOf(c, le);
       const s = { ...before, ...Object.fromEntries(Object.entries(patch).filter(([, x]) => x !== undefined)) } as ConcreteSettings;
       if (s.age_warn_minutes >= s.max_age_minutes) throw new BadRequestException('age_warn_minutes must be less than max_age_minutes');

@@ -45,7 +45,7 @@ export const TASK_STATUS: Record<string, { label: string; tone: string }> = {
   canceled: { label: 'ملغاة', tone: 'muted' },
 };
 export const ROLE: Record<string, string> = {
-  owner: 'مالك', admin: 'مدير', dispatcher: 'موزّع', accountant: 'محاسب', branch_supervisor: 'مشرف فرع', driver: 'سائق', customer: 'عميل', employee: 'موظف',
+  owner: 'مالك', admin: 'مدير', dispatcher: 'موزّع', accountant: 'محاسب', branch_supervisor: 'مشرف فرع', driver: 'سائق', customer: 'عميل', employee: 'موظف', expert: 'خبير فني',
 };
 /** Pack readiness, same as the API (apps/api/src/common/packs.ts). */
 export type PackStage = 'launch' | 'pilot' | 'restricted';

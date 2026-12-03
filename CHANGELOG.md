@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — batch 10 (the five launch sectors)
+- Sector 1, delivery: merchant COD settlement statements. A draft lists the merchant's COD collections for a period (each collection on one statement only), offsets their open invoices (delivery fees stay on invoices, so nothing is charged twice), is numbered MS-YYYY-##### on confirmation, and records the bank transfer of the net. Merchants see confirmed statements in the portal.
+- Sector 21, in-house fleet: key cabinet (key sets per vehicle, issue for a trip or to a named person, automatic return with the vehicle, lost, found, retired, full log, overdue keys in the exceptions) and a monthly charge-back statement per department with an optional budget, locked once approved.
+- Sector 29, own-fleet distribution: batches with expiry dates, products that require a batch and a minimum shelf life, expired or recalled or short-dated goods refused at planning, recall that cannot be undone, trace of where a batch went, expiring batches and recalled goods still on routes in the exceptions.
+- Sector 14, driver supply: a background job rolls the 93-day shift horizon forward for long placements every 6 hours; a day never gets a second shift; horizon view per placement.
+- Sector 20, ready-mix concrete: approval mechanism for the operating constants (proposal with reason, approval by a different person with the new `expert` role under the expert's name; approved constants change only through a new approved proposal). No new values were set.
+- Migrations `0051`–`0054` (new tables, columns, functions, triggers and one role only).
+- Change in behaviour: a distribution route now refuses items whose expiry date is before the route date.
+
 ## Unreleased — batch 9 (inspections and corrective maintenance)
 - Digital inspections (pre-trip, post-trip, periodic) with a built-in checklist or company checklists per vehicle type; from the driver app (signed, confirmed, resend-safe) or the office; supervisor review once; records are never edited.
 - Every failed item becomes a defect. An open critical defect takes the vehicle off the road in the database, and nothing can put it back until the defect is closed, so every sector's dispatch refuses it.

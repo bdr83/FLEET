@@ -92,7 +92,7 @@ export class InternalController {
   departments(@Auth() a: AuthContext) {
     return this.db.withTenant(a, async (c) => ({
       data: (await c.query(
-        `SELECT d.id, d.legal_entity_id, d.name, d.cost_center, d.manager_user_id, u.display_name AS manager_name, u.phone AS manager_phone, d.active,
+        `SELECT d.id, d.legal_entity_id, d.name, d.cost_center, d.monthly_budget::text, d.manager_user_id, u.display_name AS manager_name, u.phone AS manager_phone, d.active,
                 (SELECT count(*)::int FROM org.membership m WHERE m.department_id = d.id AND m.revoked_at IS NULL) AS members
            FROM ops.department d LEFT JOIN org.app_user u ON u.id = d.manager_user_id ORDER BY d.active DESC, d.name`)).rows,
     }));
@@ -105,17 +105,18 @@ export class InternalController {
     const name = v.str(b?.name, 'name', { required: true, max: 120 })!;
     const cc = v.str(b?.cost_center, 'cost_center', { max: 30 });
     const manager = v.uuid(b?.manager_user_id, 'manager_user_id');
+    const budget = v.money(b?.monthly_budget, 'monthly_budget');
     return this.db.withTenant(a, async (c) => {
       if (manager) await this.assertMember(c, manager);
       const id = randomUUID();
       try {
-        await c.query('INSERT INTO ops.department (id, tenant_id, legal_entity_id, name, cost_center, manager_user_id) VALUES ($1,$2,$3,$4,$5,$6)', [id, a.tenantId, le, name, cc, manager]);
+        await c.query('INSERT INTO ops.department (id, tenant_id, legal_entity_id, name, cost_center, manager_user_id, monthly_budget) VALUES ($1,$2,$3,$4,$5,$6,$7)', [id, a.tenantId, le, name, cc, manager, budget]);
       } catch (e) {
         if ((e as { code?: string }).code === '23505') throw new ConflictException('a department with this name exists');
         return pgToHttp(e);
       }
       await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'department.created', targetType: 'department', targetId: id, after: { name, cost_center: cc, manager_user_id: manager } });
-      return (await c.query('SELECT id, legal_entity_id, name, cost_center, manager_user_id, active FROM ops.department WHERE id = $1', [id])).rows[0];
+      return (await c.query('SELECT id, legal_entity_id, name, cost_center, monthly_budget::text, manager_user_id, active FROM ops.department WHERE id = $1', [id])).rows[0];
     });
   }
 
@@ -126,17 +127,19 @@ export class InternalController {
     const cc = b?.cost_center === undefined ? undefined : v.str(b.cost_center, 'cost_center', { max: 30 });
     const manager = b?.manager_user_id === undefined ? undefined : v.uuid(b.manager_user_id, 'manager_user_id');
     const active = typeof b?.active === 'boolean' ? b.active : undefined;
+    const budget = b?.monthly_budget === undefined ? undefined : v.money(b.monthly_budget, 'monthly_budget');
     return this.db.withTenant(a, async (c) => {
-      const before = (await c.query('SELECT id, name, cost_center, manager_user_id, active FROM ops.department WHERE id = $1 FOR UPDATE', [id])).rows[0];
+      const before = (await c.query('SELECT id, name, cost_center, monthly_budget::text, manager_user_id, active FROM ops.department WHERE id = $1 FOR UPDATE', [id])).rows[0];
       if (!before) throw new NotFoundException();
       if (manager) await this.assertMember(c, manager);
       try {
         await c.query(
           `UPDATE ops.department SET name = COALESCE($2, name), cost_center = CASE WHEN $3::boolean THEN $4 ELSE cost_center END,
-             manager_user_id = CASE WHEN $5::boolean THEN $6::uuid ELSE manager_user_id END, active = COALESCE($7, active) WHERE id = $1`,
-          [id, name, cc !== undefined, cc ?? null, manager !== undefined, manager ?? null, active ?? null]);
+             manager_user_id = CASE WHEN $5::boolean THEN $6::uuid ELSE manager_user_id END, active = COALESCE($7, active),
+             monthly_budget = CASE WHEN $8::boolean THEN $9::numeric ELSE monthly_budget END WHERE id = $1`,
+          [id, name, cc !== undefined, cc ?? null, manager !== undefined, manager ?? null, active ?? null, budget !== undefined, budget ?? null]);
       } catch (e) { return pgToHttp(e); }
-      const after = (await c.query('SELECT id, legal_entity_id, name, cost_center, manager_user_id, active FROM ops.department WHERE id = $1', [id])).rows[0];
+      const after = (await c.query('SELECT id, legal_entity_id, name, cost_center, monthly_budget::text, manager_user_id, active FROM ops.department WHERE id = $1', [id])).rows[0];
       await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'department.updated', targetType: 'department', targetId: id, before, after });
       return after;
     });
@@ -417,7 +420,10 @@ export class InternalController {
           FROM (${REQ_SQL}) x JOIN ops.vehicle_request r ON r.id = x.id ${sets}
          WHERE x.status IN ('pending','approved','allocated') AND x.starts_at < now() + interval '7 days' AND x.ends_at > now() ORDER BY x.starts_at LIMIT 500`)).rows;
       const after_hours = upcoming.filter((r) => outsideHours(new Date(r.starts_at), new Date(r.ends_at), r.timezone, r.work_start, r.work_end));
-      return { to_allocate, not_picked, overdue, waiting, after_hours };
+      const keys_overdue = (await c.query(
+        `SELECT k.id, k.label, k.asset_id, x.plate_no, k.holder_name, k.issued_at, k.due_back_at FROM ops.key_set k JOIN fleet.asset x ON x.id = k.asset_id
+          WHERE k.status = 'issued' AND k.due_back_at < now() ORDER BY k.due_back_at LIMIT 200`)).rows;
+      return { to_allocate, not_picked, overdue, waiting, after_hours, keys_overdue };
     });
   }
 
@@ -449,28 +455,7 @@ export class InternalController {
     const t = v.date(to, 'to') ?? (() => { throw new BadRequestException('to required'); })();
     if (t < f) throw new BadRequestException('to is before from');
     const leId = v.uuid(le, 'legal_entity_id');
-    return this.db.withTenant(a, async (c) => {
-      const trips = (await c.query(
-        `SELECT r.id, r.ref, r.legal_entity_id, r.department_id, d.name AS department_name, d.cost_center, r.with_driver, r.out_at, r.back_at,
-                (r.back_odometer_km - r.out_odometer_km) AS km, EXTRACT(EPOCH FROM (r.back_at - r.out_at)) / 3600 AS hours,
-                (SELECT coalesce(sum(e.amount), 0)::text FROM maint.expense e WHERE e.asset_id = r.asset_id AND e.status = 'approved' AND e.spent_at >= r.out_at AND e.spent_at <= r.back_at) AS expenses
-           FROM ops.vehicle_request r JOIN ops.department d ON d.id = r.department_id JOIN org.legal_entity le ON le.id = r.legal_entity_id
-          WHERE r.status = 'returned' AND (r.back_at AT TIME ZONE le.timezone)::date BETWEEN $1 AND $2 AND ($3::uuid IS NULL OR r.legal_entity_id = $3)`, [f, t, leId])).rows;
-      const sets = new Map<string, InternalSettings>();
-      const out = new Map<string, { department_id: string; department_name: string; cost_center: string | null; trips: number; km: number; hours: number; distance_cost: number; expenses: number }>();
-      for (const r of trips) {
-        if (!sets.has(r.legal_entity_id)) sets.set(r.legal_entity_id, await settingsOf(c, r.legal_entity_id));
-        const s = sets.get(r.legal_entity_id)!;
-        const hours = Number(r.hours);
-        const cost = Number(tripCost(r.km ?? 0, r.with_driver ? hours : 0, s.cost_per_km, s.driver_cost_per_hour));
-        const o = out.get(r.department_id) ?? { department_id: r.department_id, department_name: r.department_name, cost_center: r.cost_center, trips: 0, km: 0, hours: 0, distance_cost: 0, expenses: 0 };
-        o.trips += 1; o.km += r.km ?? 0; o.hours += hours; o.distance_cost += cost; o.expenses += Number(r.expenses);
-        out.set(r.department_id, o);
-      }
-      const data = [...out.values()].map((o) => ({ ...o, hours: Math.round(o.hours * 100) / 100, distance_cost: o.distance_cost.toFixed(3), expenses: o.expenses.toFixed(3),
-        total: (o.distance_cost + o.expenses).toFixed(3) })).sort((x, y) => Number(y.total) - Number(x.total));
-      return { from: f, to: t, data };
-    });
+    return this.db.withTenant(a, async (c) => ({ from: f, to: t, data: await departmentCosts(c, f, t, leId) }));
   }
 
   // ---- helpers ----
@@ -546,6 +531,7 @@ export async function vehicleBack(c: PoolClient, a: AuthContext, requestId: stri
   // the vehicle is free from now, not from the end of the booked period
   await c.query(`UPDATE ops.assignment SET period = tstzrange(lower(period), GREATEST($2::timestamptz, lower(period) + interval '1 minute'))
                   WHERE task_id = $1 AND active AND upper(period) > $2::timestamptz`, [r.task_id, at.toISOString()]);
+  await returnTripKeys(c, a, requestId, at, 'returned with the vehicle');
   if (by === 'staff') await staffStep(c, a, r.task_id, 'vehicle_back', ['assigned', 'accepted', 'in_progress'], 'completed', at, 'vehicle returned');
 }
 
@@ -566,3 +552,37 @@ async function staffStep(c: PoolClient, a: AuthContext, taskId: string, code: 'v
     [randomUUID(), a.tenantId, taskId, t.status, to, at.toISOString(), a.userId, randomUUID(), note]);
 }
 
+
+/** Charge-back per department for trips returned between two local dates: km × rate, driver hours × rate, approved expenses on the vehicle during the trip. */
+export async function departmentCosts(c: PoolClient, f: string, t: string, leId: string | null) {
+  const trips = (await c.query(
+    `SELECT r.id, r.ref, r.legal_entity_id, r.department_id, d.name AS department_name, d.cost_center, r.with_driver, r.out_at, r.back_at,
+            (r.back_odometer_km - r.out_odometer_km) AS km, EXTRACT(EPOCH FROM (r.back_at - r.out_at)) / 3600 AS hours,
+            (SELECT coalesce(sum(e.amount), 0)::text FROM maint.expense e WHERE e.asset_id = r.asset_id AND e.status = 'approved' AND e.spent_at >= r.out_at AND e.spent_at <= r.back_at) AS expenses
+       FROM ops.vehicle_request r JOIN ops.department d ON d.id = r.department_id JOIN org.legal_entity le ON le.id = r.legal_entity_id
+      WHERE r.status = 'returned' AND (r.back_at AT TIME ZONE le.timezone)::date BETWEEN $1 AND $2 AND ($3::uuid IS NULL OR r.legal_entity_id = $3)`, [f, t, leId])).rows;
+  const sets = new Map<string, InternalSettings>();
+  const out = new Map<string, { department_id: string; department_name: string; cost_center: string | null; trips: number; km: number; hours: number; distance_cost: number; expenses: number }>();
+  for (const r of trips) {
+    if (!sets.has(r.legal_entity_id)) sets.set(r.legal_entity_id, await settingsOf(c, r.legal_entity_id));
+    const s = sets.get(r.legal_entity_id)!;
+    const hours = Number(r.hours);
+    const cost = Number(tripCost(r.km ?? 0, r.with_driver ? hours : 0, s.cost_per_km, s.driver_cost_per_hour));
+    const o = out.get(r.department_id) ?? { department_id: r.department_id, department_name: r.department_name, cost_center: r.cost_center, trips: 0, km: 0, hours: 0, distance_cost: 0, expenses: 0 };
+    o.trips += 1; o.km += r.km ?? 0; o.hours += hours; o.distance_cost += cost; o.expenses += Number(r.expenses);
+    out.set(r.department_id, o);
+  }
+  const data = [...out.values()].map((o) => ({ ...o, hours: Math.round(o.hours * 100) / 100, distance_cost: o.distance_cost.toFixed(3), expenses: o.expenses.toFixed(3),
+    total: (o.distance_cost + o.expenses).toFixed(3) })).sort((x, y) => Number(y.total) - Number(x.total));
+  return data;
+}
+
+/** Keys issued for a trip go back in the cabinet when the vehicle comes back. */
+export async function returnTripKeys(c: PoolClient, a: AuthContext, requestId: string, at: Date, note: string) {
+  const keys = (await c.query(`SELECT id FROM ops.key_set WHERE request_id = $1 AND status = 'issued' FOR UPDATE`, [requestId])).rows;
+  for (const k of keys) {
+    await c.query(`UPDATE ops.key_set SET status = 'in_cabinet', holder_name = NULL, holder_user_id = NULL, holder_worker_id = NULL, request_id = NULL, issued_at = NULL, due_back_at = NULL WHERE id = $1`, [k.id]);
+    await c.query(`INSERT INTO ops.key_movement (id, tenant_id, key_set_id, action, request_id, at, by_user_id, note) VALUES ($1,$2,$3,'return',$4,$5,$6,$7)`,
+      [randomUUID(), a.tenantId, k.id, requestId, at.toISOString(), a.userId, note]);
+  }
+}
