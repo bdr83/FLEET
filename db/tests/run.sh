@@ -127,5 +127,14 @@ chk 23.4 err 'foreign key' "$SB INSERT INTO fleet.alert_rule(id,tenant_id,name,k
 chk 23.5 ok '1' "$S INSERT INTO fleet.alert_rule(id,tenant_id,name,kind,threshold) VALUES ('$RL','$A','s','overspeed',100); INSERT INTO fleet.alert(id,tenant_id,rule_id,kind,asset_id,occurred_at) VALUES (gen_random_uuid(),'$A','$RL','overspeed','aaaaaaaa-0000-0000-0000-0000000000f1','2026-12-03 08:00+03'); INSERT INTO fleet.alert(id,tenant_id,rule_id,kind,asset_id,occurred_at) VALUES (gen_random_uuid(),'$A','$RL','overspeed','aaaaaaaa-0000-0000-0000-0000000000f1','2026-12-03 08:00+03') ON CONFLICT DO NOTHING; SELECT count(*) FROM fleet.alert"
 chk 23.6 ok '^0' "$SB SELECT count(*) FROM fleet.alert"
 chk 23.7 err 'permission denied' "$S DELETE FROM fleet.alert"
+# 24: الملف الرقمي للمركبة (0049)
+AF=aaaaaaaa-0000-0000-0000-0000000000f1; KC=cccccccc-0000-0000-0000-0000000000f9
+chk 24.1 ok 'ok' "$S INSERT INTO fleet.asset_lifecycle(tenant_id,asset_id,acquisition_cost,residual_value,useful_life_months) VALUES ('$A','$AF',1000,100,60) RETURNING 'ok'"
+chk 24.2 err 'check constraint' "$S UPDATE fleet.asset_lifecycle SET residual_value = 5000 WHERE asset_id = '$AF'"
+chk 24.3 err 'check constraint' "$S INSERT INTO fleet.asset_contract(id,tenant_id,asset_id,kind,counterparty,starts_on,coverage) VALUES (gen_random_uuid(),'$A','$AF','lease','x','2026-01-01','comprehensive')"
+chk 24.4 err 'duplicate key' "$S INSERT INTO fleet.asset_contract(id,tenant_id,asset_id,kind,counterparty,starts_on,periodic_amount,period,installments) VALUES ('$KC','$A','$AF','financing','bank','2026-01-01',100,'monthly',12); INSERT INTO fleet.contract_payment(tenant_id,contract_id,installment_no,paid_on,amount) VALUES ('$A','$KC',1,'2026-01-01',100); INSERT INTO fleet.contract_payment(tenant_id,contract_id,installment_no,paid_on,amount) VALUES ('$A','$KC',1,'2026-01-02',100)"
+chk 24.5 ok '^0' "$SB SELECT count(*) FROM fleet.asset_lifecycle"
+chk 24.6 err 'foreign key\|row-level security' "$SB INSERT INTO fleet.asset_lifecycle(tenant_id,asset_id) VALUES ('$B','$AF')"
+chk 24.7 err 'permission denied' "$S DELETE FROM fleet.asset_contract"
 echo "PASS=$pass FAIL=$fail"
 [ "$fail" -eq 0 ]

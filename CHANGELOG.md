@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — batch 8 (vehicle digital profile)
+- Vehicle details: chassis number, colour, fuel type, ownership type, department, payload, engine hours, refrigerated, default driver.
+- Lifecycle: purchase, warranty (date or km), depreciation (straight line or declining balance), replacement plan, disposal with gain or loss; disposal retires the vehicle.
+- Contracts per vehicle: financing, lease, rental, insurance, with an installment schedule and payments that cannot be recorded twice; contracts ending soon or with overdue installments.
+- Vehicle window with tabs: overview, details, tracking and trips, documents, ownership and finance, activity. Amounts only for roles with billing:read.
+- Migration `0049_vehicle_profile` (new columns with defaults and new tables only).
+
 ## Unreleased — batch 7 (trips, geofences, alerts)
 - Trips and stops per vehicle and day from the tracker (ignition or movement, GPS jumps ignored, idling).
 - Geofences: circles and polygons, enter and exit detection.

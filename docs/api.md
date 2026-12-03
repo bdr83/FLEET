@@ -162,6 +162,20 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 
 تُقيَّم القواعد عند الاستقبال على النقاط الأحدث من آخر حالة للمركبة وبترتيبها الزمني. أول رؤية للمركبة تسجّل هل هي داخل المنطقة دون تنبيه. التنبيه نفسه (القاعدة + المركبة + الوقت) لا يُكتب مرتين، ولا يتكرر للمركبة قبل انقضاء `cooldown_min`. انقطاع الجهاز يُفحص كل 5 دقائق.
 
+### الملف الرقمي للمركبة
+
+| الطريقة | المسار | الصلاحية | الوصف |
+|---|---|---|---|
+| POST/PATCH | `/assets`، `/assets/:id` | fleet:write | حقول جديدة: `chassis_no`، `color`، `fuel_type` (petrol، diesel، hybrid، electric، lpg، cng، none)، `ownership_type` (owned، financed، leased، rented، client_owned)، `department`، `payload_kg`، `engine_hours`، `refrigerated`، `default_worker_id` (`null` يزيله) |
+| GET | `/assets/:id/profile` | fleet:read | نظرة عامة: البيانات مع الفرع والسائق المعتاد، جهاز التتبع وآخر حالة، الوثائق (منتهية / تنتهي خلال 30 يومًا)، الصيانة المفتوحة، التنبيهات المفتوحة، تكاليف 12 شهرًا، الضمان والاستبدال والتخلص. `lifecycle.book_value` فقط لمن يملك billing:read |
+| GET | `/assets/:id/activity?before=` | fleet:read | سجل التغييرات: الإجراء والفاعل والوقت وأسماء الحقول المتغيرة فقط (بلا قيم) |
+| GET/PUT | `/assets/:id/lifecycle` | fleet:read + billing:read / fleet:write + billing:read | الشراء والتكلفة والمورد، الضمان (تاريخ أو كم)، الإهلاك (`straight_line`، `declining_balance`، `none`، العمر بالأشهر، القيمة المتبقية)، خطة الاستبدال، التخلص (`sold`، `scrapped`، `returned`، `written_off`، `transferred`). الحقول الغائبة تبقى. يرد `depreciation` محسوبًا (القيمة الدفترية، المتراكم، الشهري، ربح أو خسارة البيع). التخلص يجعل المركبة `retired` |
+| GET/POST | `/assets/:id/contracts` | fleet:read + billing:read / fleet:write + billing:read | `{kind: financing\|lease\|rental\|insurance, counterparty, ref_no?, starts_on, ends_on?, principal?, down_payment?, periodic_amount?, period?: monthly\|quarterly\|yearly\|once, installments?, first_due_on?, coverage? (insurance), deductible?}` |
+| GET | `/asset-contracts/:id` | fleet:read + billing:read | العقد مع جدول الأقساط (مدفوع، متأخر، مستحق) والمدفوعات |
+| PATCH | `/asset-contracts/:id` | fleet:write + billing:read | `{status: ended\|canceled, ended_on?}` أو تصحيح `ends_on`، `ref_no`، `notes`. المبالغ والجدول ثابتة. إنهاء عقد مغلق 409 |
+| POST | `/asset-contracts/:id/payments` | fleet:write + billing:read | `{installment_no, paid_on?, amount? (القسط), reference?}`؛ القسط نفسه مرتين 409 |
+| GET | `/asset-contracts/attention?days=30` | fleet:read + billing:read | العقود السارية التي تنتهي خلال المدة أو عليها قسط متأخر |
+
 ### بوابة Teltonika (TCP)
 
 عملية منفصلة `node dist/gateway.js` (المنفذ `TELTONIKA_PORT`، افتراضيًا 5027) تستقبل أجهزة Teltonika ببروتوكولها الثنائي Codec 8 و 8E: الجهاز يعرّف نفسه بالـ IMEI، والبوابة تقبله فقط إن كان مسجّلًا بمصنّع `teltonika` لشركة فعّالة، ثم تقرّ بكل حزمة بعد حفظها. القيم: 239 المحرك، 240 الحركة، 16 العداد (متر)، 66/67 الجهد (mV)، 72/73 حرارة Dallas، 84/89 الوقود، والباقي يُحفظ خامًا في `io`. للتجربة: `node scripts/teltonika-sim.js <host> <port> <imei>`.

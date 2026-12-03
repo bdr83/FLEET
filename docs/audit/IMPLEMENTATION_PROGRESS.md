@@ -104,6 +104,19 @@
 
 **التراجع**: إيقاف الخدمة (إزالة ملف التعريف). لا بيانات خاصة بها.
 
+## 2026-12-03 — الدفعة 8: الملف الرقمي للمركبة
+
+**ما تغيّر**
+- `db/migrations/0049_vehicle_profile.sql`: أعمدة جديدة على `fleet.asset` (كلها اختيارية أو بقيمة افتراضية)، `fleet.asset_lifecycle`، `fleet.asset_contract`، `fleet.contract_payment` (مفتاح القسط يمنع الدفع مرتين). لا حذف على `app_rw`.
+- `apps/api/src/fleet/lifecycle.ts` (الإهلاك وجدول الأقساط)، `vehicle-profile.controller.ts`، حقول جديدة في `assets.controller.ts`.
+- الويب: نافذة المركبة بتبويبات (نظرة عامة، البيانات، التتبع والرحلات، الوثائق، الملكية والتمويل، السجل).
+
+**الاختبارات**: `lifecycle.spec` (6)، `vehicle-profile.e2e` (7). API 550/550. DB 95/95 على قاعدة جديدة والترحيل مرتين. `next build` PASS. تدفق البيانات + الملكية + عقد + دفع قسط + السجل يدويًا PASS.
+
+**حدود**: صور المركبة والحوادث والمخالفات لم تُبنَ. التخلص لا يُلغى من الشاشة. العملة لكل سجل، بلا تحويل.
+
+**التراجع**: إعادة نشر الصور السابقة. لحذف الإضافات: `DROP TABLE fleet.contract_payment, fleet.asset_contract, fleet.asset_lifecycle; ALTER TABLE fleet.asset DROP COLUMN chassis_no, DROP COLUMN color, DROP COLUMN fuel_type, DROP COLUMN ownership_type, DROP COLUMN department, DROP COLUMN payload_kg, DROP COLUMN engine_hours, DROP COLUMN refrigerated, DROP COLUMN default_worker_id; DELETE FROM public.schema_migrations WHERE version='0049_vehicle_profile';`
+
 ## 2026-12-03 — الدفعة 7: الرحلات والمناطق والتنبيهات
 
 **ما تغيّر**

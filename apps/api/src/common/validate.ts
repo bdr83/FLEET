@@ -57,6 +57,16 @@ export const v = {
     if (!d || Number.isNaN(d.getTime())) throw new BadRequestException(`${field} must be an ISO timestamp`);
     return d;
   },
+  bool(val: unknown, field: string): boolean | null {
+    if (val === undefined || val === null) return null;
+    if (typeof val !== 'boolean') throw new BadRequestException(`${field} must be true or false`);
+    return val;
+  },
+  num(val: unknown, field: string, min: number, max: number): number | null {
+    if (val === undefined || val === null) return null;
+    if (typeof val !== 'number' || !Number.isFinite(val) || val < min || val > max) throw new BadRequestException(`${field} must be a number ${min}-${max}`);
+    return val;
+  },
   date(val: unknown, field: string): string | null {
     if (val === undefined || val === null) return null;
     if (typeof val !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val) || Number.isNaN(Date.parse(val))) throw new BadRequestException(`${field} must be YYYY-MM-DD`);
