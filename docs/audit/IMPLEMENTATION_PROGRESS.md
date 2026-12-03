@@ -74,3 +74,17 @@
 **الاختبارات**: API 507/507 (اختبار `packs.e2e` معدّل لسلوك الافتراضي الجديد؛ `freight.e2e` و `branch-scope.e2e` صارت تطلب حزمها صراحة). متصفح smoke/delivery/internal/distribution/concrete/staffing PASS.
 
 **التراجع**: إعادة نشر الصورة السابقة. لا بيانات للتراجع عنها.
+
+## 2026-12-03 — الدفعة 5: Telematics 1
+
+**ما تغيّر**
+- `db/migrations/0047_telematics.sql`: `fleet.telematics_device` (IMEI فريد بين الأجهزة غير المستبعدة)، `fleet.device_installation` (قيود استبعاد: تركيب مفتوح واحد لكل جهاز، جهاز رئيسي واحد لكل مركبة)، `geo.telemetry_point` مقسّم يوميًا مع قسم احتياطي، `geo.vehicle_state`، دوال `fleet.telematics_key_lookup` و `fleet.telematics_imei_taken` (نعم/لا فقط) و `geo.maintain_telemetry_partitions`. جديد فقط.
+- `apps/api/src/telematics/*`: إدارة الأجهزة والتركيب، الاستقبال `POST /v1/telematics/ingest`، `GET /v1/map/vehicles`، `GET /v1/assets/:id/telematics|track`. `MaintenanceService` يصون أقسام النقاط ويحذف ما تجاوز 90 يومًا.
+- الويب: صفحة «أجهزة التتبع»، لوحة الجهاز في نافذة المركبة، طبقة المركبات ومسار 24 ساعة في الخريطة الحية.
+- DB: 10 فحوص جديدة (22.x). API: `test/telematics.e2e.spec.ts` (7).
+
+**الاختبارات**: API 514/514. DB 80/80 على قاعدة جديدة (الترحيل مرتين). متصفح smoke PASS، وتدفق الأجهزة كاملًا يدويًا (إضافة، مفتاح، تركيب، إرسال، الخريطة، لوحة المركبة) PASS.
+
+**حدود**: الاستقبال الآن HTTP بمفتاح الجهاز (لبوابات المزوّدين والأجهزة التي تدعم HTTP). أجهزة Teltonika ترسل TCP ثنائيًا (Codec 8/8E) وتحتاج بوابة = الدفعة 6. لم يُجرَّب جهاز فعلي. لا حد طلبات على الاستقبال بعد (الأجهزة خلف NAT المشغّل تشترك في IP)؛ الحماية الحالية مفتاح لكل جهاز وحد 500 نقطة لكل طلب.
+
+**التراجع**: إعادة نشر الصور السابقة يكفي (الجداول الجديدة لا يقرؤها الكود القديم). لحذفها: `DROP TABLE geo.vehicle_state, geo.telemetry_point, fleet.device_installation, fleet.telematics_device CASCADE; DROP FUNCTION fleet.telematics_key_lookup(text), fleet.telematics_imei_taken(text, uuid), geo.maintain_telemetry_partitions(int, int); DELETE FROM public.schema_migrations WHERE version='0047_telematics';`

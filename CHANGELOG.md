@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — batch 5 (telematics 1)
+- Tracking devices and SIMs: register by IMEI (checked), install on a vehicle and remove with full history, one primary tracker per vehicle plus secondary devices, faulty and retired states, per-device ingestion key shown once and rotatable.
+- Vendor-neutral telemetry (position, speed, ignition, odometer, engine hours, voltages, fuel, two temperatures, raw values) in daily partitions kept 90 days.
+- `POST /v1/telematics/ingest` with `X-Device-Key`: idempotent, tolerant of buffered and out-of-order points, rejects bad coordinates per point.
+- Vehicles with a tracker appear on the live map whether or not a driver is on shift; 24-hour route per vehicle; tracker panel on the vehicle.
+- Migration `0047_telematics` (new tables and functions only).
+
 ## Unreleased — batch 4 (ready packs by default)
 - A new company created without a pack list gets the five launch packs only (delivery, staffing, concrete, in-house fleet, distribution) instead of all 27. Existing companies keep their packs.
 - Every pack carries a readiness stage (`launch`, `pilot`, `restricted`) in `GET /v1/packs`; onboarding and settings group packs by stage and label pilot packs «تجريبي» and safety-sensitive ones «يحتاج اعتماد».

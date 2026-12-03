@@ -450,3 +450,8 @@ export const TK_STATE: Record<string, { label: string; tone: string }> = {
   new: { label: 'بلا صهريج', tone: 'warning' }, assigned: { label: 'مسند', tone: 'info' }, on_way: { label: 'في الطريق', tone: 'info' },
   delivered: { label: 'وُصّل', tone: 'success' }, failed: { label: 'تعذّر، يُعاد إسناده', tone: 'danger' }, canceled: { label: 'ملغى', tone: 'muted' },
 };
+
+/** Tracking device makers (telematics). */
+export const VENDOR: Record<string, string> = {
+  teltonika: 'Teltonika', jimi: 'Jimi IoT', tracksolid: 'Tracksolid', queclink: 'Queclink', ruptela: 'Ruptela', generic: 'جهاز عام (HTTP)', other: 'أخرى',
+};

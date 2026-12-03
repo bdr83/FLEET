@@ -131,6 +131,24 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 |---|---|---|---|
 | GET | `/map/live?since=&stale_after=300` | fleet:read | السائقون في مناوبة مفتوحة: آخر موقع، البطارية، المهمة الحالية، و`stale` إذا انقطع الموقع. مع `since` (قيمة `server_time` من الرد السابق) يعيد من تحرّك فقط |
 | GET | `/shifts/:id/track` | fleet:read | مسار المناوبة لإعادة العرض، مع المسافة والمدة وأعلى سرعة |
+| GET | `/map/vehicles?since=&stale_after=600` | fleet:read | المركبات بأجهزة تتبع وآخر حالتها (الموقع، السرعة، المحرك، العداد، الوقود، الحرارة)، والسائق إن كان في مناوبة. مستقلة عن الهواتف والمناوبات |
+
+## أجهزة التتبع (Telematics)
+
+| الطريقة | المسار | الصلاحية | الوصف |
+|---|---|---|---|
+| GET | `/telematics/devices?status=` | fleet:read | الأجهزة مع التركيب الحالي وآخر اتصال |
+| POST | `/telematics/devices` | fleet:write | `{vendor: teltonika\|jimi\|tracksolid\|queclink\|ruptela\|generic\|other, imei, model?, serial_no?, firmware?, sim_iccid?, sim_msisdn?, sim_carrier?, notes?}` → الجهاز + `device_key` يظهر مرة واحدة. IMEI مسجّل لجهاز فعّال = 409 `imei_registered` |
+| GET | `/telematics/devices/:id` | fleet:read | التفاصيل + سجل التركيب + آخر نقطة |
+| PATCH | `/telematics/devices/:id` | fleet:write | الطراز والبرنامج والشريحة والملاحظات، و`status` (in_stock، faulty، retired). الاستبعاد يلغي المفتاح |
+| POST | `/telematics/devices/:id/key` | fleet:write | مفتاح جديد؛ القديم يتوقف فورًا |
+| POST | `/telematics/devices/:id/install` | fleet:write | `{asset_id, installed_at?, is_primary? (true), notes?}`؛ 409 `vehicle_has_primary_device` أو `device_installed` |
+| POST | `/telematics/devices/:id/remove` | fleet:write | `{removed_at?, reason?, faulty?}` |
+| GET | `/assets/:id/telematics` | fleet:read | آخر حالة المركبة وأجهزتها الحالية والسابقة |
+| GET | `/assets/:id/track?from=&to=` | fleet:read | مسار المركبة من جهازها (افتراضيًا آخر 24 ساعة، حتى 7 أيام، 10,000 نقطة) مع المسافة وأعلى سرعة وفرق العداد |
+| POST | `/telematics/ingest` | ترويسة `X-Device-Key` | `{points: [{recorded_at, lat?, lng?, speed_kmh?, heading?, altitude_m?, satellites?, hdop?, ignition?, movement?, odometer_km?, engine_hours?, ext_voltage?, battery_voltage?, fuel_pct?, fuel_l?, temp1_c?, temp2_c?, event?, io?}]}` حتى 500 نقطة → `{received, stored, duplicates, not_installed, out_of_window, invalid, errors}` |
+
+قواعد الاستقبال: النقطة نفسها (الجهاز + الوقت) لا تُخزن مرتين، فإعادة إرسال ذاكرة الجهاز آمنة. تُقبل النقاط من 7 أيام مضت حتى 5 دقائق قادمة. `lat`/`lng` معًا أو لا شيء، و(0,0) مرفوضة. القيم الغائبة تبقى فارغة لا صفرًا. النقطة تُنسب للمركبة التي كان الجهاز مركّبًا عليها وقتها. آخر حالة المركبة تأتي من جهازها الرئيسي فقط ولا ترجع للخلف، وتحتفظ بآخر موقع إن غابت الإشارة. تُحذف النقاط بعد 90 يومًا (`LOCATION_RETENTION_DAYS`).
 | GET | `/reports/tasks?from=&to=&group=day\|worker\|branch&tz=&format=csv` | reports:read | الإجمالي، المكتملة، الفاشلة، الملغاة، المفتوحة، نسبة الالتزام بالموعد، متوسط مدة التنفيذ |
 | GET | `/reports/drivers?from=&to=&format=csv` | reports:read | لكل سائق: المهام، الالتزام بالموعد، ساعات المناوبة، الكيلومترات من GPS |
 | GET | `/reports/fleet?from=&to=&format=csv` | reports:read | لكل مركبة: المناوبات، ساعات الاستخدام، نسبة الاستغلال، الكيلومترات من العدّاد |

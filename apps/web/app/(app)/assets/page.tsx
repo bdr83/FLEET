@@ -5,6 +5,7 @@ import { ASSET_STATUS, ASSET_TYPE, day } from '@/lib/format';
 import { can, useMe } from '@/components/me';
 import { clean, Empty, ErrorBox, Modal, Tone, useAction, useForm, useLoad } from '@/components/ui';
 import { DocsPanel } from '@/components/docs';
+import { VehicleTelematics } from '@/components/vehicle-telematics';
 
 export interface Asset {
   id: string; legal_entity_id: string; asset_type: string; plate_no: string | null; status: string;
@@ -102,6 +103,7 @@ function AssetForm({ asset, readOnly, onClose, onDone }: { asset: Asset | null; 
         <label className="field">ملاحظات<textarea {...bind('notes')} rows={2} maxLength={1000} disabled={readOnly} /></label>
         {!readOnly && <div className="row"><button className="primary" disabled={busy}>حفظ</button><button type="button" onClick={onClose}>إلغاء</button></div>}
       </form>
+      {asset && <VehicleTelematics assetId={asset.id} />}
       {asset && <DocsPanel owner={{ asset_id: asset.id }} />}
     </Modal>
   );

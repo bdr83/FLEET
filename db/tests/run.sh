@@ -103,5 +103,19 @@ chk 21.5 err 'check constraint' "$S UPDATE ops.dist_stop SET done_at = now() WHE
 chk 21.6 err 'check constraint' "$S INSERT INTO ops.dist_product(id,tenant_id,legal_entity_id,sku,name) VALUES (gen_random_uuid(),'$A','$LE','bad sku','x')"
 chk 21.7 ok '^0' "$SB SELECT count(*) FROM ops.dist_stop"
 chk 21.8 err 'permission denied' "$S DELETE FROM ops.dist_route"
+# 22: أجهزة التتبع (0047): العزل، استقبال idempotent، الأقسام عبر الجدول الأم فقط، تركيب واحد مفتوح لكل جهاز
+DV="INSERT INTO fleet.telematics_device(id,tenant_id,vendor,imei) VALUES"
+TP="INSERT INTO geo.telemetry_point(tenant_id,device_id,recorded_at,position,speed_kmh) VALUES"
+DA=cccccccc-0000-0000-0000-0000000000d1
+chk 22.1 ok 'ok' "$S $DV ('$DA','$A','teltonika','356307042441013') RETURNING 'ok'"
+chk 22.2 err 'duplicate key' "$SB $DV (gen_random_uuid(),'$B','jimi','356307042441013')"
+chk 22.3 ok '^t' "$SB SELECT fleet.telematics_imei_taken('356307042441013')"
+chk 22.4 ok '^0' "$SB SELECT count(*) FROM fleet.telematics_device"
+chk 22.5 ok '^1' "$S $TP ('$A','$DA',now(),ST_GeogFromText('POINT(47.98 29.37)'),50); $TP ('$A','$DA',(SELECT max(recorded_at) FROM geo.telemetry_point),NULL,0) ON CONFLICT DO NOTHING; SELECT count(*) FROM geo.telemetry_point"
+chk 22.6 err 'row-level security' "$SB $TP ('$A','$DA',now(),NULL,0)"
+chk 22.7 err 'permission denied' "$S SELECT count(*) FROM geo.telemetry_point_default"
+chk 22.8 err 'check constraint' "$S $TP ('$A','$DA',now() - interval '1 minute',NULL,999)"
+chk 22.9 err 'conflicting key' "$S INSERT INTO fleet.device_installation(id,tenant_id,device_id,asset_id,installed_at) VALUES (gen_random_uuid(),'$A','$DA','aaaaaaaa-0000-0000-0000-0000000000f1',now() - interval '2 hours'), (gen_random_uuid(),'$A','$DA','aaaaaaaa-0000-0000-0000-0000000000f1',now() - interval '1 hour')"
+chk 22.10 err 'foreign key' "$S INSERT INTO fleet.device_installation(id,tenant_id,device_id,asset_id,installed_at) VALUES (gen_random_uuid(),'$A','$DA','bbbbbbbb-0000-0000-0000-0000000000f1',now())"
 echo "PASS=$pass FAIL=$fail"
 [ "$fail" -eq 0 ]

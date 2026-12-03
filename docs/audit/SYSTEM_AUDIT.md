@@ -66,7 +66,8 @@
 ## 5. التتبع (GPS)
 
 - موجود: تتبع **الهاتف فقط**، أثناء الوردية فقط (`shift.shift.tracking_enabled`)، دفعات نقاط مع الدقة والسرعة والاتجاه والبطارية والمصدر، `geo.location_point` مقسّم شهريًا، `geo.last_position`، حذف تلقائي بعد 90 يومًا (`MaintenanceService`)، خريطة حية بالاستطلاع (polling)، إعادة عرض مسار الوردية.
-- **غير موجود:** أجهزة تتبع مركّبة (Teltonika/Jimi/Tracksolid)، سجل أجهزة و SIM، نموذج telemetry موحّد للمركبة (ignition, odometer, voltage, fuel, temp)، كشف الرحلات، المناطق الجغرافية (geofences)، محرك تنبيهات، WebSocket/SSE، التتبع الهجين. هذه **Phase 2** بالكامل.
+- **أُضيف في الدفعة 5:** سجل أجهزة و SIM، تاريخ التركيب، نموذج telemetry موحّد للمركبة (ignition, odometer, voltage, fuel, temp)، استقبال HTTP idempotent بمفتاح لكل جهاز، آخر حالة المركبة، طبقة المركبات على الخريطة.
+- **غير موجود بعد:** محوّلات الأجهزة (Teltonika TCP / Jimi / Tracksolid)، كشف الرحلات، المناطق الجغرافية (geofences)، محرك تنبيهات، WebSocket/SSE، التتبع الهجين. هذه **Phase 2** بالكامل.
 
 ## 6. المهام الخلفية
 

@@ -41,6 +41,7 @@ const NAV: { sec?: string; href?: string; label?: string; perm?: string; pack?: 
   { href: '/map', label: 'الخريطة الحية', perm: 'fleet:read' },
   { sec: 'الأسطول' },
   { href: '/assets', label: 'المركبات', perm: 'fleet:read' },
+  { href: '/devices', label: 'أجهزة التتبع', perm: 'fleet:read' },
   { href: '/workers', label: 'السائقون', perm: 'fleet:read' },
   { href: '/documents', label: 'الوثائق', perm: 'fleet:read' },
   { href: '/maintenance', label: 'الصيانة', perm: 'fleet:read' },
