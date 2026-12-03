@@ -45,7 +45,17 @@ export const TASK_STATUS: Record<string, { label: string; tone: string }> = {
   canceled: { label: 'ملغاة', tone: 'muted' },
 };
 export const ROLE: Record<string, string> = {
-  owner: 'مالك', admin: 'مدير', dispatcher: 'موزّع', accountant: 'محاسب', branch_supervisor: 'مشرف فرع', driver: 'سائق', customer: 'عميل', employee: 'موظف',
+  owner: 'مالك', admin: 'مدير', dispatcher: 'موزّع', accountant: 'محاسب', branch_supervisor: 'مشرف فرع', driver: 'سائق', customer: 'عميل', employee: 'موظف', expert: 'خبير فني',
+};
+/** Pack readiness, same as the API (apps/api/src/common/packs.ts). */
+export type PackStage = 'launch' | 'pilot' | 'restricted';
+const LAUNCH = ['delivery', 'staffing', 'concrete', 'internal', 'distribution'];
+const RESTRICTED = ['school', 'tankers', 'oilgas', 'cranes'];
+export const packStage = (code: string): PackStage => LAUNCH.includes(code) ? 'launch' : RESTRICTED.includes(code) ? 'restricted' : 'pilot';
+export const PACK_STAGE: Record<PackStage, { title: string; note: string; badge: string; tone: string }> = {
+  launch: { title: 'جاهزة للتشغيل', note: 'متحقق منها من البداية للنهاية', badge: 'جاهز', tone: 't-success' },
+  pilot: { title: 'تجريبية', note: 'تعمل ومختبرة، ولم تُجرَّب بعد مع عميل فعلي. استخدمها للتجربة وأبلغنا بملاحظاتك', badge: 'تجريبي', tone: 't-warning' },
+  restricted: { title: 'تحتاج اعتمادًا قبل التشغيل الفعلي', note: 'تتعلق بسلامة الأطفال أو الوقود أو مواقع الحقول أو الرفع. اعتمد إجراءاتها مع مختص قبل تشغيلها مع عملاء', badge: 'يحتاج اعتماد', tone: 't-danger' },
 };
 /** Sector packs a company can turn on, in the order of the sector list. */
 export const PACK_INFO: { code: string; sector: number; label: string; hint: string }[] = [
@@ -439,4 +449,9 @@ export const TK_CLASS: Record<string, string> = { water: 'ماء', fuel: 'وقو
 export const TK_STATE: Record<string, { label: string; tone: string }> = {
   new: { label: 'بلا صهريج', tone: 'warning' }, assigned: { label: 'مسند', tone: 'info' }, on_way: { label: 'في الطريق', tone: 'info' },
   delivered: { label: 'وُصّل', tone: 'success' }, failed: { label: 'تعذّر، يُعاد إسناده', tone: 'danger' }, canceled: { label: 'ملغى', tone: 'muted' },
+};
+
+/** Tracking device makers (telematics). */
+export const VENDOR: Record<string, string> = {
+  teltonika: 'Teltonika', jimi: 'Jimi IoT', tracksolid: 'Tracksolid', queclink: 'Queclink', ruptela: 'Ruptela', generic: 'جهاز عام (HTTP)', other: 'أخرى',
 };

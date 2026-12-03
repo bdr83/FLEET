@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { isUuid } from '../auth/tokens';
 
 /** Small explicit validators: every field the API accepts is checked here, nothing is passed through. */
@@ -57,6 +57,16 @@ export const v = {
     if (!d || Number.isNaN(d.getTime())) throw new BadRequestException(`${field} must be an ISO timestamp`);
     return d;
   },
+  bool(val: unknown, field: string): boolean | null {
+    if (val === undefined || val === null) return null;
+    if (typeof val !== 'boolean') throw new BadRequestException(`${field} must be true or false`);
+    return val;
+  },
+  num(val: unknown, field: string, min: number, max: number): number | null {
+    if (val === undefined || val === null) return null;
+    if (typeof val !== 'number' || !Number.isFinite(val) || val < min || val > max) throw new BadRequestException(`${field} must be a number ${min}-${max}`);
+    return val;
+  },
   date(val: unknown, field: string): string | null {
     if (val === undefined || val === null) return null;
     if (typeof val !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(val) || Number.isNaN(Date.parse(val))) throw new BadRequestException(`${field} must be YYYY-MM-DD`);
@@ -72,5 +82,7 @@ export function pgToHttp(e: unknown): never {
   if (code === '23503') throw new BadRequestException(`unknown reference (${constraint})`);
   if (code === '23514') throw new BadRequestException(`invalid value (${constraint})`);
   if (code === '42501') throw new BadRequestException('outside your scope');
+  const msg = (e as { message?: string }).message;
+  if (code === 'P0001' && ['vehicle_has_critical_defect', 'chargeback_approved', 'batch_recalled'].includes(msg ?? '')) throw new ConflictException(msg);
   throw e;
 }

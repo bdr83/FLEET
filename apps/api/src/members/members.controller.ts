@@ -1,5 +1,6 @@
-import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, NotFoundException, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, Inject, Logger, NotFoundException, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { createHash, randomBytes, randomUUID } from 'crypto';
+import { MAIL_SENDER, MailSender } from '../auth/mail';
 import type { PoolClient } from 'pg';
 import { DbService } from '../db/db.service';
 import { audit } from '../common/audit';
@@ -30,7 +31,78 @@ const SELECT = `SELECT m.id, m.user_id, u.phone, u.email, u.display_name, r.code
 @Controller('v1/members')
 @UseGuards(AuthGuard)
 export class MembersController {
-  constructor(private readonly db: DbService) {}
+  constructor(private readonly db: DbService, @Inject(MAIL_SENDER) private readonly mail: MailSender) {}
+
+  /** Open invitations (not accepted, not revoked), newest first. */
+  @Get('invitations')
+  @Perm('members:read')
+  invitations(@Auth() a: AuthContext) {
+    return this.db.withTenant(a, async (c) => ({ data: (await c.query(
+      `SELECT i.id, i.email, r.code AS role, i.expires_at, i.created_at, i.expires_at <= now() AS expired
+         FROM org.invitation i JOIN org.role r ON r.id = i.role_id
+        WHERE i.accepted_at IS NULL AND i.revoked_at IS NULL ORDER BY i.created_at DESC LIMIT 200`)).rows }));
+  }
+
+  /**
+   * Invites a person by email with a single-use link (7 days). The link is returned once to the admin, to send
+   * by any channel, and emailed when a mail sender is set up. The person sets their own password: no admin-chosen
+   * password ever exists for invited accounts. Same role, scope and owner rules as adding a member directly.
+   */
+  @Post('invitations')
+  @Perm('members:write')
+  async invite(@Auth() a: AuthContext, @Body() body: MemberInput & { days?: number }) {
+    const email = normalizeEmail(body?.email);
+    if (!email) throw new BadRequestException('valid email required');
+    const days = body?.days === undefined ? 7 : Number(body.days);
+    if (!Number.isInteger(days) || days < 1 || days > 30) throw new BadRequestException('days must be 1-30');
+    const token = `${a.tenantId}.${randomBytes(32).toString('base64url')}`;
+    const row = await this.db.withTenant(a, async (c) => {
+      const role = await this.resolveRole(c, a, body.role_code);
+      let scope = await this.validateScope(c, body);
+      let customerId: string | null = null;
+      if (role.code === 'customer') {
+        if (!isUuid(body.customer_id)) throw new BadRequestException('customer_id required for the customer role');
+        const cu = (await c.query('SELECT legal_entity_id FROM crm.customer WHERE id = $1', [body.customer_id])).rows[0];
+        if (!cu) throw new BadRequestException('unknown customer_id');
+        customerId = body.customer_id;
+        scope = { entities: [cu.legal_entity_id], branches: null };
+      }
+      const departmentId = await this.validateDepartment(c, body.department_id);
+      const already = (await c.query(
+        `SELECT 1 FROM org.membership m JOIN org.app_user u ON u.id = m.user_id WHERE u.email = $1 AND m.revoked_at IS NULL`, [email])).rowCount;
+      if (already) throw new BadRequestException('already a member');
+      const id = randomUUID();
+      const r = (await c.query(
+        `INSERT INTO org.invitation (id, tenant_id, email, role_id, scope_legal_entity_ids, scope_branch_ids, customer_id, department_id, token_hash, expires_at, created_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, now() + $10 * interval '1 day', $11) RETURNING id, email, expires_at`,
+        [id, a.tenantId, email, role.id, scope.entities, scope.branches, customerId, departmentId,
+         createHash('sha256').update(token).digest('hex'), days, a.userId])).rows[0];
+      await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'member.invited', targetType: 'invitation', targetId: id,
+                       after: { email, role: role.code, ...scope, days } });
+      const t = (await c.query('SELECT name FROM org.tenant WHERE id = $1', [a.tenantId])).rows[0];
+      return { ...r, role: role.code, tenant_name: t?.name as string };
+    });
+    const url = `${(process.env.APP_PUBLIC_URL || 'http://localhost:3001').replace(/\/$/, '')}/invite?token=${encodeURIComponent(token)}`;
+    let emailed = false;
+    if (this.mail.configured) {
+      try {
+        await this.mail.send(email, `دعوة للانضمام إلى ${row.tenant_name}`, `تمت دعوتك للانضمام إلى ${row.tenant_name}.\nافتح الرابط خلال ${days} أيام لتعيين كلمة المرور والدخول:\n${url}`);
+        emailed = true;
+      } catch (e) { new Logger('mail').error(`invite mail failed: ${(e as Error).message}`); }
+    }
+    return { id: row.id, email: row.email, role: row.role, expires_at: row.expires_at, invite_url: url, emailed };
+  }
+
+  @Delete('invitations/:id')
+  @Perm('members:write')
+  @HttpCode(204)
+  async revokeInvitation(@Auth() a: AuthContext, @Param('id', new ParseUUIDPipe()) id: string) {
+    await this.db.withTenant(a, async (c) => {
+      const r = await c.query('UPDATE org.invitation SET revoked_at = now() WHERE id = $1 AND accepted_at IS NULL AND revoked_at IS NULL', [id]);
+      if (!r.rowCount) throw new NotFoundException();
+      await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'member.invitation_revoked', targetType: 'invitation', targetId: id });
+    });
+  }
 
   @Get()
   @Perm('members:read')
@@ -70,7 +142,7 @@ export class MembersController {
           `INSERT INTO org.app_user (id, phone, display_name) VALUES ($1,$2,$3)
            ON CONFLICT (phone) DO UPDATE SET display_name = COALESCE(org.app_user.display_name, EXCLUDED.display_name) RETURNING id`,
           [randomUUID(), phone, body.display_name ?? null])
-        : { rows: [{ id: await ensureEmailLogin(c, null, email, body.password, body.display_name ?? null) }] };
+        : { rows: [{ id: await ensureEmailLogin(c, null, email, body.password, body.display_name ?? null, { mustChange: true }) }] };
       const id = randomUUID();
       try {
         await c.query(

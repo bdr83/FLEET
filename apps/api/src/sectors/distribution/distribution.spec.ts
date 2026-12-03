@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { addQty, checkDelivered, Item, loadList, qty, qtyMap, reconcile, valueFils } from './distribution';
+import { addQty, checkDelivered, daysLeft, shelfProblem, Item, loadList, qty, qtyMap, reconcile, valueFils } from './distribution';
 
 const milk: Item = { sku: 'MLK-1L', name: 'حليب 1 لتر', qty: 24, price: '0.350' };
 const bread: Item = { sku: 'BRD', name: 'خبز', qty: 10.5, price: '0.125' };
@@ -40,5 +40,21 @@ describe('distribution helpers', () => {
       { sku: 'BRD', name: 'خبز', loaded: 10.5, delivered: 10.5, returned: 0, back: 0 },
       { sku: 'MLK-1L', name: 'حليب 1 لتر', loaded: 36, delivered: 20, returned: 2, back: 18 },
     ]);
+  });
+});
+
+describe('batches and shelf life', () => {
+  it('counts days to expiry', () => {
+    expect(daysLeft('2026-12-10', '2026-12-03')).toBe(7);
+    expect(daysLeft('2026-12-03', '2026-12-03')).toBe(0);
+    expect(daysLeft('2026-12-01', '2026-12-03')).toBe(-2);
+    expect(daysLeft('2027-03-01', '2027-02-27')).toBe(2);
+  });
+  it('refuses expired goods and goods below the product minimum', () => {
+    expect(shelfProblem(undefined, '2026-12-03', 5)).toBeNull();
+    expect(shelfProblem('2026-12-03', '2026-12-03', null)).toBeNull(); // last day is still sellable
+    expect(shelfProblem('2026-12-02', '2026-12-03', null)).toBe('expired');
+    expect(shelfProblem('2026-12-06', '2026-12-03', 5)).toBe('short_shelf_life');
+    expect(shelfProblem('2026-12-08', '2026-12-03', 5)).toBeNull();
   });
 });

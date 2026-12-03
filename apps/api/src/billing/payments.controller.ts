@@ -39,57 +39,7 @@ export class PaymentsController {
         }))
       : (() => { throw new BadRequestException('allocations must be a list'); })();
     if (alloc && alloc.reduce((s, x) => s + x.amount, 0) > amount) throw new BadRequestException('allocations exceed the payment');
-    return this.db.withTenant(a, async (c) => {
-      const cu = (await c.query(
-        `SELECT cu.legal_entity_id, le.currency, le.timezone FROM crm.customer cu JOIN org.legal_entity le ON le.id = cu.legal_entity_id WHERE cu.id = $1 FOR UPDATE OF cu`,
-        [customerId])).rows[0];
-      if (!cu) throw new BadRequestException('unknown customer_id');
-      if (method === 'cod_offset') {
-        const held = -(await balance(c, ACCOUNTS.COD_PAYABLE, { customerId }));
-        if (amount > held) throw new ConflictException(`only ${amt(held)} of COD money is held for this customer`);
-      }
-      const open = (await c.query(
-        `SELECT id, (total - paid_amount) AS due FROM billing.invoice
-          WHERE customer_id = $1 AND status IN ('issued','partially_paid') ORDER BY due_date, issue_date, number FOR UPDATE`, [customerId])).rows;
-      const dueById = new Map(open.map((r) => [r.id as string, fils(r.due)]));
-      const plan: { invoice_id: string; amount: number }[] = [];
-      if (alloc) {
-        for (const x of alloc) {
-          const due = dueById.get(x.invoice_id);
-          if (due === undefined) throw new BadRequestException(`invoice ${x.invoice_id} is not open for this customer`);
-          if (x.amount > due) throw new BadRequestException(`allocation exceeds the balance of invoice ${x.invoice_id}`);
-          dueById.set(x.invoice_id, due - x.amount);
-          plan.push(x);
-        }
-      } else {
-        let left = amount;
-        for (const r of open) {
-          if (left <= 0) break;
-          const take = Math.min(left, dueById.get(r.id)!);
-          if (take > 0) { plan.push({ invoice_id: r.id, amount: take }); left -= take; }
-        }
-      }
-      const id = randomUUID();
-      const day = receivedOn ?? (await c.query('SELECT (now() AT TIME ZONE $1)::date::text AS d', [cu.timezone])).rows[0].d;
-      await c.query(
-        `INSERT INTO billing.payment (id, tenant_id, legal_entity_id, customer_id, amount, currency, received_on, method, reference, notes, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-        [id, a.tenantId, cu.legal_entity_id, customerId, amt(amount), cu.currency, day, method, reference, notes, a.userId]);
-      for (const p of plan) {
-        await c.query('INSERT INTO billing.payment_allocation (id, tenant_id, payment_id, invoice_id, amount) VALUES ($1,$2,$3,$4,$5)',
-          [randomUUID(), a.tenantId, id, p.invoice_id, amt(p.amount)]);
-        await this.refreshInvoice(c, p.invoice_id);
-      }
-      await postJournal(c, {
-        tenantId: a.tenantId, legalEntityId: cu.legal_entity_id, currency: cu.currency, sourceType: 'payment', sourceId: id, memo: reference ?? method,
-        lines: [
-          { account: PAYMENT_ACCOUNTS[method], amount: amt(amount), customer_id: method === 'cod_offset' ? customerId : null },
-          { account: ACCOUNTS.AR, amount: -amount / 1000, customer_id: customerId },
-        ],
-      });
-      await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'payment.posted', targetType: 'payment', targetId: id, after: { amount: amt(amount), method, plan } });
-      return this.loadPayment(c, id);
-    });
+    return this.db.withTenant(a, (c) => recordPayment(c, a, { customerId, amount, method, receivedOn, reference, notes, alloc }));
   }
 
   @Get('payments')
@@ -117,10 +67,10 @@ export class PaymentsController {
       if (p.status === 'reversed') throw new ConflictException('already reversed');
       const invoices = (await c.query('UPDATE billing.payment_allocation SET active = false WHERE payment_id = $1 AND active RETURNING invoice_id', [id])).rows;
       await c.query(`UPDATE billing.payment SET status = 'reversed', reverse_reason = $2 WHERE id = $1`, [id, reason]);
-      for (const r of invoices) await this.refreshInvoice(c, r.invoice_id);
+      for (const r of invoices) await refreshInvoice(c, r.invoice_id);
       await reverseSource(c, a.tenantId, 'payment', id, `reverse: ${reason}`);
       await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'payment.reversed', targetType: 'payment', targetId: id, after: { reason } });
-      return this.loadPayment(c, id);
+      return loadPayment(c, id);
     });
   }
 
@@ -322,23 +272,81 @@ export class PaymentsController {
       return { currency: e.currency, as_of: day, accounts, total_debit: amt(debit), total_credit: amt(credit) };
     });
   }
+}
 
-  private async refreshInvoice(c: PoolClient, invoiceId: string) {
-    await c.query(
-      `UPDATE billing.invoice i SET paid_amount = s.paid,
-              status = CASE WHEN s.paid = 0 THEN 'issued' WHEN s.paid >= i.total THEN 'paid' ELSE 'partially_paid' END
-         FROM (SELECT COALESCE(sum(amount), 0) AS paid FROM billing.payment_allocation WHERE invoice_id = $1 AND active) s
-        WHERE i.id = $1 AND i.status <> 'void'`, [invoiceId]);
-  }
+export async function refreshInvoice(c: PoolClient, invoiceId: string) {
+  await c.query(
+    `UPDATE billing.invoice i SET paid_amount = s.paid,
+            status = CASE WHEN s.paid = 0 THEN 'issued' WHEN s.paid >= i.total THEN 'paid' ELSE 'partially_paid' END
+       FROM (SELECT COALESCE(sum(amount), 0) AS paid FROM billing.payment_allocation WHERE invoice_id = $1 AND active) s
+      WHERE i.id = $1 AND i.status <> 'void'`, [invoiceId]);
+}
 
-  private async loadPayment(c: PoolClient, id: string) {
-    const p = (await c.query(
-      `SELECT p.id, p.customer_id, p.amount::text, p.currency, p.received_on::text, p.method, p.reference, p.status, p.reverse_reason,
-              (p.amount - COALESCE((SELECT sum(amount) FROM billing.payment_allocation al WHERE al.payment_id = p.id AND al.active), 0))::text AS unallocated
-         FROM billing.payment p WHERE p.id = $1`, [id])).rows[0];
-    p.allocations = (await c.query(
-      `SELECT al.invoice_id, i.number, al.amount::text FROM billing.payment_allocation al JOIN billing.invoice i ON i.id = al.invoice_id
-        WHERE al.payment_id = $1 AND al.active ORDER BY i.number`, [id])).rows;
-    return p;
+export async function loadPayment(c: PoolClient, id: string) {
+  const p = (await c.query(
+    `SELECT p.id, p.customer_id, p.amount::text, p.currency, p.received_on::text, p.method, p.reference, p.status, p.reverse_reason,
+            (p.amount - COALESCE((SELECT sum(amount) FROM billing.payment_allocation al WHERE al.payment_id = p.id AND al.active), 0))::text AS unallocated
+       FROM billing.payment p WHERE p.id = $1`, [id])).rows[0];
+  p.allocations = (await c.query(
+    `SELECT al.invoice_id, i.number, al.amount::text FROM billing.payment_allocation al JOIN billing.invoice i ON i.id = al.invoice_id
+      WHERE al.payment_id = $1 AND al.active ORDER BY i.number`, [id])).rows;
+  return p;
+}
+
+/**
+ * Records a customer payment inside the caller's transaction. Allocated to the given invoices, or to the oldest due invoices first.
+ * Amounts are in fils. method=cod_offset pays from COD money held for the customer.
+ */
+export async function recordPayment(c: PoolClient, a: { tenantId: string; userId: string },
+  p: { customerId: string; amount: number; method: (typeof METHODS)[number]; receivedOn?: string | null; reference?: string | null; notes?: string | null; alloc?: { invoice_id: string; amount: number }[] | null }) {
+  const { customerId, amount, method, receivedOn, reference, notes, alloc } = p;
+  const cu = (await c.query(
+    `SELECT cu.legal_entity_id, le.currency, le.timezone FROM crm.customer cu JOIN org.legal_entity le ON le.id = cu.legal_entity_id WHERE cu.id = $1 FOR UPDATE OF cu`,
+    [customerId])).rows[0];
+  if (!cu) throw new BadRequestException('unknown customer_id');
+  if (method === 'cod_offset') {
+    const held = -(await balance(c, ACCOUNTS.COD_PAYABLE, { customerId }));
+    if (amount > held) throw new ConflictException(`only ${amt(held)} of COD money is held for this customer`);
   }
+  const open = (await c.query(
+    `SELECT id, (total - paid_amount) AS due FROM billing.invoice
+      WHERE customer_id = $1 AND status IN ('issued','partially_paid') ORDER BY due_date, issue_date, number FOR UPDATE`, [customerId])).rows;
+  const dueById = new Map(open.map((r) => [r.id as string, fils(r.due)]));
+  const plan: { invoice_id: string; amount: number }[] = [];
+  if (alloc) {
+    for (const x of alloc) {
+      const due = dueById.get(x.invoice_id);
+      if (due === undefined) throw new BadRequestException(`invoice ${x.invoice_id} is not open for this customer`);
+      if (x.amount > due) throw new BadRequestException(`allocation exceeds the balance of invoice ${x.invoice_id}`);
+      dueById.set(x.invoice_id, due - x.amount);
+      plan.push(x);
+    }
+  } else {
+    let left = amount;
+    for (const r of open) {
+      if (left <= 0) break;
+      const take = Math.min(left, dueById.get(r.id)!);
+      if (take > 0) { plan.push({ invoice_id: r.id, amount: take }); left -= take; }
+    }
+  }
+  const id = randomUUID();
+  const day = receivedOn ?? (await c.query('SELECT (now() AT TIME ZONE $1)::date::text AS d', [cu.timezone])).rows[0].d;
+  await c.query(
+    `INSERT INTO billing.payment (id, tenant_id, legal_entity_id, customer_id, amount, currency, received_on, method, reference, notes, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+    [id, a.tenantId, cu.legal_entity_id, customerId, amt(amount), cu.currency, day, method, reference, notes, a.userId]);
+  for (const p of plan) {
+    await c.query('INSERT INTO billing.payment_allocation (id, tenant_id, payment_id, invoice_id, amount) VALUES ($1,$2,$3,$4,$5)',
+      [randomUUID(), a.tenantId, id, p.invoice_id, amt(p.amount)]);
+    await refreshInvoice(c, p.invoice_id);
+  }
+  await postJournal(c, {
+    tenantId: a.tenantId, legalEntityId: cu.legal_entity_id, currency: cu.currency, sourceType: 'payment', sourceId: id, memo: reference ?? method,
+    lines: [
+      { account: PAYMENT_ACCOUNTS[method], amount: amt(amount), customer_id: method === 'cod_offset' ? customerId : null },
+      { account: ACCOUNTS.AR, amount: -amount / 1000, customer_id: customerId },
+    ],
+  });
+  await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'payment.posted', targetType: 'payment', targetId: id, after: { amount: amt(amount), method, plan } });
+  return loadPayment(c, id);
 }

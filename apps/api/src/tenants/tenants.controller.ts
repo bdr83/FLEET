@@ -4,9 +4,9 @@ import { DbService } from '../db/db.service';
 import { audit } from '../common/audit';
 import { SessionService } from '../auth/session.service';
 import { bearer, verifyUserToken } from '../auth/tokens';
-import { AuthContext, AuthGuard, Perm } from '../auth/auth.guard';
+import { AuthContext, AuthGuard, Perm, AllowPendingPasswordChange } from '../auth/auth.guard';
 import { Auth } from '../auth/auth.decorator';
-import { PACKS, parsePacks } from '../common/packs';
+import { LAUNCH_PACKS, PACKS, parsePacks } from '../common/packs';
 
 const OWNER_ROLE = '00000000-0000-4000-8000-000000000001';
 
@@ -31,7 +31,7 @@ export class TenantsController {
     if (!['KW', 'SA', 'AE', 'QA', 'BH', 'OM'].includes(country)) throw new BadRequestException('unsupported country');
     const currency = { KW: 'KWD', SA: 'SAR', AE: 'AED', QA: 'QAR', BH: 'BHD', OM: 'OMR' }[country];
     const tz = { KW: 'Asia/Kuwait', SA: 'Asia/Riyadh', AE: 'Asia/Dubai', QA: 'Asia/Qatar', BH: 'Asia/Bahrain', OM: 'Asia/Muscat' }[country];
-    const packs = body?.packs === undefined ? PACKS.map((p) => p.code as string) : parsePacks(body.packs);
+    const packs = body?.packs === undefined ? [...LAUNCH_PACKS] : parsePacks(body.packs);
     if (!packs) throw new BadRequestException(`packs must be a list of: ${PACKS.map((p) => p.code).join(', ')}`);
     const tenantId = randomUUID();
     const leId = randomUUID();
@@ -43,7 +43,7 @@ export class TenantsController {
       const mId = randomUUID();
       await c.query(`INSERT INTO org.membership (id, tenant_id, user_id, role_id) VALUES ($1,$2,$3,$4)`, [mId, tenantId, u.sub, OWNER_ROLE]);
       await audit(c, { tenantId, actorId: u.sub, action: 'tenant.created', targetType: 'tenant', targetId: tenantId, after: { name, country, packs } });
-      const tokens = await this.sessions.issue(c, tenantId, u.sub, ua);
+      const tokens = await this.sessions.issue(c, tenantId, u.sub, { ip: (req as { ip?: string }).ip, userAgent: ua });
       return { tenant: { id: tenantId, name, status: 'trial' }, legal_entity_id: leId, ...tokens };
     });
   }
@@ -51,17 +51,19 @@ export class TenantsController {
   @Get('me')
   @UseGuards(AuthGuard)
   @Perm('org:read')
+  @AllowPendingPasswordChange()
   me(@Auth() a: AuthContext) {
     return this.db.withTenant(a, async (c) => {
       const t = (await c.query('SELECT name, status, packs FROM org.tenant WHERE id = $1', [a.tenantId])).rows[0];
-      const u = (await c.query('SELECT phone, email, display_name FROM org.app_user WHERE id = $1', [a.userId])).rows[0];
+      const u = (await c.query('SELECT phone, email, display_name, mfa_enabled_at IS NOT NULL AS mfa, must_change_password FROM org.app_user WHERE id = $1', [a.userId])).rows[0];
       const entities = (await c.query(
         `SELECT id, name, country, currency, timezone FROM org.legal_entity WHERE cardinality($1::uuid[]) = 0 OR id = ANY($1::uuid[]) ORDER BY name`,
         [a.entityIds])).rows;
       return { user_id: a.userId, phone: u?.phone ?? null, email: u?.email ?? null, display_name: u?.display_name ?? null,
                tenant_id: a.tenantId, tenant_name: t?.name ?? null, tenant_status: t?.status ?? null, packs: t?.packs ?? [],
                role: a.roleCode, permissions: a.permissions,
-               scope: { legal_entity_ids: a.entityIds, branch_ids: a.branchIds }, legal_entities: entities };
+               scope: { legal_entity_ids: a.entityIds, branch_ids: a.branchIds }, legal_entities: entities,
+               mfa_enabled: !!u?.mfa, must_change_password: !!u?.must_change_password };
     });
   }
 

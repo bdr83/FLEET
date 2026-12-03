@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../core/api.dart';
 import '../core/models.dart';
+import 'inspection.dart';
 import 'task.dart';
 import 'theme.dart';
 
@@ -179,8 +180,25 @@ class _ShiftCard extends StatelessWidget {
       ),
     );
     if (go != true || !context.mounted) return;
+    final odometer = int.tryParse(odo.text.trim());
+    final chosen = asset;
+    if (chosen != null) {
+      // the company may require a recent pre-trip inspection before a shift with a vehicle
+      try {
+        final cl = await s.checklist(chosen);
+        if (!context.mounted) return;
+        if (cl.needed) {
+          final usable = await Navigator.of(context).push<bool>(
+              MaterialPageRoute(builder: (_) => InspectionScreen(assetId: chosen, checklist: cl, odometerKm: odometer)));
+          if (usable != true || !context.mounted) return;
+        }
+      } on ApiException catch (e) {
+        if (context.mounted) toast(context, e.message, error: true);
+        return;
+      }
+    }
     try {
-      await s.startShift(assetId: asset, odometerKm: int.tryParse(odo.text.trim()));
+      await s.startShift(assetId: asset, odometerKm: odometer);
       if (context.mounted && s.error != null) toast(context, s.error!, error: true);
     } on ApiException catch (e) {
       if (context.mounted) toast(context, e.message, error: true);

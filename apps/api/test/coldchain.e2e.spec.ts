@@ -90,12 +90,12 @@ import { auth, createApp, hasDb, joinAs, login, newPhone } from './helpers';
     expect(e.damaged.find((x: { route_id: string }) => x.route_id === route.id)).toMatchObject({ damaged: { CHK: 2 }, value: '3.000' });
     expect(e.late.map((x: { task_id: string }) => x.task_id)).not.toContain(route.stops[1].task_id); // refused, not delivered late
     expect(e.no_reading.map((x: { route_id: string }) => x.route_id)).not.toContain(route.id); // back at the depot
-    // a second chilled route planned today with an item that expires today shows as expiring and, once loaded, as missing readings
+    // a second chilled route planned today with an item that expires on the route day (expired goods are refused at planning) shows as expiring and, once loaded, as missing readings
     const r2 = (await post('/v1/distribution/routes', { legal_entity_id: le, route_date: kwDay(1), asset_id: truck, driver_worker_id: driver.id, temp_class: 'frozen',
-      stops: [{ name: 'فندق', window_from: '06:00', window_to: '08:00', items: [{ sku: 'CHK', qty: 3, expiry: kwDay() }] }] }).expect(201)).body;
+      stops: [{ name: 'فندق', window_from: '06:00', window_to: '08:00', items: [{ sku: 'CHK', qty: 3, expiry: kwDay(1) }] }] }).expect(201)).body;
     expect(r2).toMatchObject({ temp_min: -25, temp_max: -18 });
     const e2 = (await get('/v1/coldchain/exceptions').expect(200)).body;
-    expect(e2.expiring.find((x: { route_id: string }) => x.route_id === r2.id)).toMatchObject({ sku: 'CHK', expiry: kwDay() });
+    expect(e2.expiring.find((x: { route_id: string }) => x.route_id === r2.id)).toMatchObject({ sku: 'CHK', expiry: kwDay(1) });
   });
 
   it('report: on-time, spoilage, return rate, productivity and temperature compliance', async () => {

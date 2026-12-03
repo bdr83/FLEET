@@ -8,10 +8,13 @@ export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID
 export type TokenType = 'user' | 'access';
 
 export interface UserClaims { typ: 'user'; sub: string }
-export interface AccessClaims { typ: 'access'; sub: string; tid: string }
+/** sid = session family (device); absent on tokens issued before session management existed. */
+export interface AccessClaims { typ: 'access'; sub: string; tid: string; sid?: string }
 
 export const ACCESS_TTL_SEC = 15 * 60;   // [تخمين] قصير لأن الصلاحيات تُقرأ من القاعدة مع كل طلب
 export const USER_TTL_SEC = 10 * 60;
+/** Between the password (or OTP) and the authenticator code: proves the first factor only. */
+export const MFA_TTL_SEC = 5 * 60;
 
 export function jwtSecret(): string {
   const s = process.env.AUTH_JWT_SECRET;
@@ -55,7 +58,14 @@ export function verifyUserToken(token: string, secret = jwtSecret(), nowSec = Ma
 export function verifyAccessToken(token: string, secret = jwtSecret(), nowSec = Math.floor(Date.now() / 1000)): AccessClaims {
   const c = verifyRaw(token, secret, nowSec);
   if (c.typ !== 'access' || !isUuid(c.sub) || !isUuid(c.tid)) throw new UnauthorizedException();
-  return { typ: 'access', sub: c.sub, tid: c.tid };
+  return { typ: 'access', sub: c.sub, tid: c.tid, ...(isUuid(c.sid) ? { sid: c.sid } : {}) };
+}
+
+export function verifyMfaToken(token: unknown, secret = jwtSecret(), nowSec = Math.floor(Date.now() / 1000)): { sub: string } {
+  if (typeof token !== 'string') throw new UnauthorizedException();
+  const c = verifyRaw(token, secret, nowSec);
+  if (c.typ !== 'mfa' || !isUuid(c.sub)) throw new UnauthorizedException();
+  return { sub: c.sub };
 }
 
 export function bearer(req: { headers: Record<string, string | string[] | undefined> }): string {

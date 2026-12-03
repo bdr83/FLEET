@@ -248,7 +248,7 @@ export class StaffingController {
         if ((e as { constraint?: string }).constraint === 'no_placement_overlap') throw new ConflictException('driver is already placed on another request in this period');
         return pgToHttp(e);
       }
-      const made = await this.generate(c, a, pid, d);
+      const made = await generateShifts(c, a, pid, d);
       await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'placement.created', targetType: 'placement', targetId: pid, after: { request_id: id, worker_id: workerId, asset_id: assetId, from, to, shifts: made, warnings: el.issues } });
       return { id: pid, request_id: id, worker_id: workerId, asset_id: assetId, starts_on: from, ends_on: to, shifts_created: made, eligibility: el };
     });
@@ -279,7 +279,7 @@ export class StaffingController {
       let made = 0;
       for (const p of (await c.query(
         `SELECT p.id, (now() AT TIME ZONE le.timezone)::date::text AS d FROM ops.placement p JOIN ops.supply_request r ON r.id = p.request_id JOIN org.legal_entity le ON le.id = r.legal_entity_id
-          WHERE p.active AND r.canceled_at IS NULL AND p.ends_on >= (now() AT TIME ZONE le.timezone)::date`)).rows) made += await this.generate(c, a, p.id, p.d);
+          WHERE p.active AND r.canceled_at IS NULL AND p.ends_on >= (now() AT TIME ZONE le.timezone)::date`)).rows) made += await generateShifts(c, a, p.id, p.d);
       return { shifts_created: made };
     });
   }
@@ -304,7 +304,7 @@ export class StaffingController {
       const el = eligibility(docs, s.doc_types, t.work_date, t.work_date);
       if (el.status === 'blocked') throw new ConflictException({ message: 'driver is not eligible: documents missing or expired', eligibility: el });
       await c.query('UPDATE ops.assignment SET active = false, ended_at = now() WHERE task_id = $1 AND active', [id]);
-      await this.assign(c, a, id, workerId, assetId ?? t.asset_id, t.status, `replacement for absent driver`);
+      await assignShift(c, a, id, workerId, assetId ?? t.asset_id, t.status, `replacement for absent driver`);
       await c.query('UPDATE ops.staffing_shift SET replaced_at = now(), replaced_worker_id = COALESCE(replaced_worker_id, $2) WHERE task_id = $1', [id, t.worker_id]);
       await audit(c, { tenantId: a.tenantId, actorId: a.userId, action: 'staffing.replaced', targetType: 'task', targetId: id, before: { worker_id: t.worker_id }, after: { worker_id: workerId } });
       return (await c.query(`${SHIFT_SQL} WHERE s.task_id = $1`, [id])).rows[0];
@@ -323,6 +323,25 @@ export class StaffingController {
       await cancelTask(c, a, id, t.status, `absent: ${reason}`);
       await c.query('UPDATE ops.staffing_shift SET absent_at = now() WHERE task_id = $1', [id]);
       return (await c.query(`${SHIFT_SQL} WHERE s.task_id = $1`, [id])).rows[0];
+    });
+  }
+
+  /**
+   * How far ahead each running placement has shifts. Shifts are made up to 93 days ahead and rolled forward by a background job
+   * every 6 hours, so a placement of a year or more is covered without anyone extending it by hand.
+   */
+  @Get('horizon')
+  @Perm('tasks:read')
+  horizon(@Auth() a: AuthContext) {
+    return this.db.withTenant(a, async (c) => {
+      const rows = (await c.query(
+        `SELECT p.id AS placement_id, r.ref AS request_ref, p.seq, w.display_name AS driver_name, p.starts_on::text, p.ends_on::text,
+                (SELECT max(s.work_date)::text FROM ops.staffing_shift s WHERE s.placement_id = p.id) AS shifts_until,
+                LEAST(p.ends_on, GREATEST(p.starts_on, (now() AT TIME ZONE le.timezone)::date) + ${GENERATE_DAYS - 1})::text AS target
+           FROM ops.placement p JOIN ops.supply_request r ON r.id = p.request_id JOIN org.legal_entity le ON le.id = r.legal_entity_id
+           LEFT JOIN workforce.worker w ON w.id = p.worker_id
+          WHERE p.active AND r.canceled_at IS NULL AND p.ends_on >= (now() AT TIME ZONE le.timezone)::date ORDER BY r.ref, p.seq`)).rows;
+      return { horizon_days: GENERATE_DAYS, data: rows.map((r) => ({ ...r, behind: !r.shifts_until || r.shifts_until < r.target })) };
     });
   }
 
@@ -476,55 +495,6 @@ export class StaffingController {
    * Day-shifts for a placement from max(start, today) up to GENERATE_DAYS ahead, on the request's working days, in the
    * legal entity's time zone. Each is a task assigned to the driver (an exclusive booking). Existing days are skipped.
    */
-  private async generate(c: PoolClient, a: AuthContext, placementId: string, todayD: string) {
-    const days = (await c.query(
-      `SELECT g.day::date::text AS work_date, p.seq, p.worker_id, p.asset_id, r.id AS request_id, r.ref, r.legal_entity_id, r.customer_id, r.site_id, r.site, r.bill_unit,
-              to_char(r.shift_start, 'HH24:MI') AS shift_start, to_char(r.shift_end, 'HH24:MI') AS shift_end,
-              ((g.day::date + r.shift_start) AT TIME ZONE le.timezone) AS win_from,
-              ((g.day::date + r.shift_end + CASE WHEN r.shift_end <= r.shift_start THEN interval '1 day' ELSE interval '0' END) AT TIME ZONE le.timezone) AS win_to
-         FROM ops.placement p JOIN ops.supply_request r ON r.id = p.request_id JOIN org.legal_entity le ON le.id = r.legal_entity_id
-         CROSS JOIN LATERAL generate_series(GREATEST(p.starts_on, $2::date), LEAST(p.ends_on, GREATEST(p.starts_on, $2::date) + $3::int), interval '1 day') g(day)
-        WHERE p.id = $1 AND p.active AND r.canceled_at IS NULL AND extract(dow FROM g.day)::int = ANY(r.work_days)
-          AND NOT EXISTS (SELECT 1 FROM ops.staffing_shift s WHERE s.placement_id = p.id AND s.work_date = g.day::date)
-        ORDER BY g.day`, [placementId, todayD, GENERATE_DAYS - 1])).rows;
-    for (const d of days) {
-      const task = await createTask(c, a, {
-        le: d.legal_entity_id, pack: STAFFING, branch: null, status: 'ready', customer: d.customer_id, site: d.site_id,
-        ref: `${d.ref}-${d.seq}-${d.work_date.replaceAll('-', '')}`,
-        win: { from: new Date(d.win_from).toISOString(), to: new Date(d.win_to).toISOString() },
-        attrs: { request_id: d.request_id, request_ref: d.ref, placement_id: placementId, work_date: d.work_date, bill_unit: d.bill_unit,
-          shift: `${d.shift_start}–${d.shift_end}`, dropoff: d.site, address: siteLine(d.site) ?? null },
-      });
-      await c.query('INSERT INTO ops.staffing_shift (tenant_id, task_id, placement_id, work_date) VALUES ($1,$2,$3,$4)', [a.tenantId, task.id, placementId, d.work_date]);
-      await this.assign(c, a, task.id, d.worker_id, d.asset_id, 'ready', null, true);
-    }
-    return days.length;
-  }
-
-  /** Books the driver (and vehicle) for the shift. When they are booked elsewhere the shift stays unassigned and shows as uncovered. */
-  private async assign(c: PoolClient, a: AuthContext, taskId: string, workerId: string, assetId: string | null, from: string, note: string | null, soft = false) {
-    await c.query('SAVEPOINT asg');
-    try {
-      await c.query(
-        `INSERT INTO ops.assignment (id, tenant_id, task_id, worker_id, asset_id, exclusive, period, assigned_by)
-         VALUES ($1,$2,$3,$4,$5,true,(SELECT service_window FROM ops.task WHERE id = $3),$6)`, [randomUUID(), a.tenantId, taskId, workerId, assetId, a.userId]);
-      await c.query('RELEASE SAVEPOINT asg');
-    } catch (e) {
-      await c.query('ROLLBACK TO SAVEPOINT asg');
-      const k = (e as { constraint?: string }).constraint;
-      if (k === 'no_worker_overlap' || k === 'no_asset_overlap') {
-        if (soft) return false;
-        throw new ConflictException(k === 'no_worker_overlap' ? 'driver already has a booking at this time' : 'vehicle is already booked at this time');
-      }
-      throw e;
-    }
-    await c.query(`UPDATE ops.task SET status = 'assigned', version = version + 1, updated_at = now() WHERE id = $1`, [taskId]);
-    await c.query(
-      `INSERT INTO ops.task_event (id, tenant_id, task_id, from_status, to_status, occurred_at, actor_id, actor_type, client_op_id, note) VALUES ($1,$2,$3,$4,'assigned',now(),$5,'staff',$6,$7)`,
-      [randomUUID(), a.tenantId, taskId, from, a.userId, randomUUID(), note]);
-    return true;
-  }
-
   private async endPlacement(c: PoolClient, a: AuthContext, id: string, on: string, reason: string) {
     const p = (await c.query('SELECT id, starts_on::text, ends_on::text FROM ops.placement WHERE id = $1 AND active FOR UPDATE', [id])).rows[0];
     if (!p) throw new NotFoundException();
@@ -569,4 +539,54 @@ export async function approveShifts(c: PoolClient, a: AuthContext, taskIds: stri
   }
   if (approved.length) await audit(c, { tenantId: a.tenantId, actorId: a.userId, actorType: actor === 'customer' ? 'customer' : 'user', action: 'staffing.approved', targetType: 'task', targetId: approved[0], after: { task_ids: approved } });
   return { approved, skipped };
+}
+
+/** Creates the missing day-shifts of one placement from the given day up to the horizon (GENERATE_DAYS). Never twice for a day. */
+export async function generateShifts(c: PoolClient, a: AuthContext, placementId: string, todayD: string) {
+  const days = (await c.query(
+    `SELECT g.day::date::text AS work_date, p.seq, p.worker_id, p.asset_id, r.id AS request_id, r.ref, r.legal_entity_id, r.customer_id, r.site_id, r.site, r.bill_unit,
+            to_char(r.shift_start, 'HH24:MI') AS shift_start, to_char(r.shift_end, 'HH24:MI') AS shift_end,
+            ((g.day::date + r.shift_start) AT TIME ZONE le.timezone) AS win_from,
+            ((g.day::date + r.shift_end + CASE WHEN r.shift_end <= r.shift_start THEN interval '1 day' ELSE interval '0' END) AT TIME ZONE le.timezone) AS win_to
+       FROM ops.placement p JOIN ops.supply_request r ON r.id = p.request_id JOIN org.legal_entity le ON le.id = r.legal_entity_id
+       CROSS JOIN LATERAL generate_series(GREATEST(p.starts_on, $2::date), LEAST(p.ends_on, GREATEST(p.starts_on, $2::date) + $3::int), interval '1 day') g(day)
+      WHERE p.id = $1 AND p.active AND r.canceled_at IS NULL AND extract(dow FROM g.day)::int = ANY(r.work_days)
+        AND NOT EXISTS (SELECT 1 FROM ops.staffing_shift s WHERE s.placement_id = p.id AND s.work_date = g.day::date)
+      ORDER BY g.day`, [placementId, todayD, GENERATE_DAYS - 1])).rows;
+  for (const d of days) {
+    const task = await createTask(c, a, {
+      le: d.legal_entity_id, pack: STAFFING, branch: null, status: 'ready', customer: d.customer_id, site: d.site_id,
+      ref: `${d.ref}-${d.seq}-${d.work_date.replaceAll('-', '')}`,
+      win: { from: new Date(d.win_from).toISOString(), to: new Date(d.win_to).toISOString() },
+      attrs: { request_id: d.request_id, request_ref: d.ref, placement_id: placementId, work_date: d.work_date, bill_unit: d.bill_unit,
+        shift: `${d.shift_start}–${d.shift_end}`, dropoff: d.site, address: siteLine(d.site) ?? null },
+    });
+    await c.query('INSERT INTO ops.staffing_shift (tenant_id, task_id, placement_id, work_date) VALUES ($1,$2,$3,$4)', [a.tenantId, task.id, placementId, d.work_date]);
+    await assignShift(c, a, task.id, d.worker_id, d.asset_id, 'ready', null, true);
+  }
+  return days.length;
+}
+
+/** Books the driver (and vehicle) for the shift. When they are booked elsewhere the shift stays unassigned and shows as uncovered. */
+export async function assignShift(c: PoolClient, a: AuthContext, taskId: string, workerId: string, assetId: string | null, from: string, note: string | null, soft = false) {
+  await c.query('SAVEPOINT asg');
+  try {
+    await c.query(
+      `INSERT INTO ops.assignment (id, tenant_id, task_id, worker_id, asset_id, exclusive, period, assigned_by)
+       VALUES ($1,$2,$3,$4,$5,true,(SELECT service_window FROM ops.task WHERE id = $3),$6)`, [randomUUID(), a.tenantId, taskId, workerId, assetId, a.userId]);
+    await c.query('RELEASE SAVEPOINT asg');
+  } catch (e) {
+    await c.query('ROLLBACK TO SAVEPOINT asg');
+    const k = (e as { constraint?: string }).constraint;
+    if (k === 'no_worker_overlap' || k === 'no_asset_overlap') {
+      if (soft) return false;
+      throw new ConflictException(k === 'no_worker_overlap' ? 'driver already has a booking at this time' : 'vehicle is already booked at this time');
+    }
+    throw e;
+  }
+  await c.query(`UPDATE ops.task SET status = 'assigned', version = version + 1, updated_at = now() WHERE id = $1`, [taskId]);
+  await c.query(
+    `INSERT INTO ops.task_event (id, tenant_id, task_id, from_status, to_status, occurred_at, actor_id, actor_type, client_op_id, note) VALUES ($1,$2,$3,$4,'assigned',now(),$5,'staff',$6,$7)`,
+    [randomUUID(), a.tenantId, taskId, from, a.userId, randomUUID(), note]);
+  return true;
 }

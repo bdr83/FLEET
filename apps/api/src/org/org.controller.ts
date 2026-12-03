@@ -1,10 +1,11 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { DbService } from '../db/db.service';
 import { audit } from '../common/audit';
 import { AuthContext, AuthGuard, Perm } from '../auth/auth.guard';
 import { Auth } from '../auth/auth.decorator';
 import { isUuid } from '../auth/tokens';
+import { v } from '../common/validate';
 
 const COUNTRIES: Record<string, { currency: string; tz: string }> = {
   KW: { currency: 'KWD', tz: 'Asia/Kuwait' }, SA: { currency: 'SAR', tz: 'Asia/Riyadh' }, AE: { currency: 'AED', tz: 'Asia/Dubai' },
@@ -92,11 +93,53 @@ export class OrgController {
     });
   }
 
+  /**
+   * Audit history, newest first, with keyset pagination (no 200-row ceiling) and search.
+   * Filters: action (exact, or a prefix ending in "." such as "invoice."), target_type, target_id, actor_id,
+   * from / to (ISO), limit (1-500, default 200). The answer's next_cursor goes back as `before` for the next page.
+   */
   @Get('audit-log')
   @Perm('members:read')
-  auditLog(@Auth() a: AuthContext) {
-    return this.db.withTenant(a, async (c) => ({
-      data: (await c.query('SELECT id, actor_type, actor_id, action, target_type, target_id, before, after, at FROM core.audit_log ORDER BY at DESC LIMIT 200')).rows,
-    }));
+  auditLog(@Auth() a: AuthContext, @Query() q: Record<string, string | undefined>) {
+    const limit = q.limit === undefined ? 200 : v.int(Number(q.limit), 'limit', 1, 500)!;
+    const action = v.str(q.action, 'action', { max: 80 });
+    if (action && !/^[a-z0-9_.]+$/.test(action)) throw new BadRequestException('action must be lowercase letters, digits, "_" or "."');
+    const targetType = v.str(q.target_type, 'target_type', { max: 60 });
+    const targetId = v.uuid(q.target_id, 'target_id');
+    const actorId = v.uuid(q.actor_id, 'actor_id');
+    const from = v.ts(q.from, 'from');
+    const to = v.ts(q.to, 'to');
+    const cursor = q.before === undefined ? null : decodeCursor(q.before);
+    return this.db.withTenant(a, async (c) => {
+      const rows = (await c.query(
+        `SELECT id, actor_type, actor_id, action, target_type, target_id, before, after, at, at::text AS at_exact
+           FROM core.audit_log
+          WHERE ($1::text IS NULL OR (CASE WHEN right($1, 1) = '.' THEN starts_with(action, $1) ELSE action = $1 END))
+            AND ($2::text IS NULL OR target_type = $2)
+            AND ($3::uuid IS NULL OR target_id = $3)
+            AND ($4::uuid IS NULL OR actor_id = $4)
+            AND ($5::timestamptz IS NULL OR at >= $5)
+            AND ($6::timestamptz IS NULL OR at < $6)
+            AND ($7::timestamptz IS NULL OR (at, id) < ($7, $8::uuid))
+          ORDER BY at DESC, id DESC
+          LIMIT $9`,
+        [action, targetType, targetId, actorId, from, to, cursor?.at ?? null, cursor?.id ?? null, limit + 1])).rows;
+      const more = rows.length > limit;
+      const page = more ? rows.slice(0, limit) : rows;
+      const last = page[page.length - 1];
+      const data = page.map(({ at_exact: _x, ...r }) => r);
+      return { data, next_cursor: more && last ? encodeCursor(last.at_exact, last.id) : null };
+    });
   }
+}
+
+/** Opaque page cursor: the last row's exact time as Postgres text (keeps microseconds) and id. */
+export function encodeCursor(at: string, id: string): string {
+  return Buffer.from(`${at}|${id}`).toString('base64url');
+}
+
+export function decodeCursor(raw: string): { at: string; id: string } {
+  const [at, id] = Buffer.from(String(raw), 'base64url').toString('utf8').split('|');
+  if (!at || !/^[0-9: .+-]{10,40}$/.test(at) || !isUuid(id)) throw new BadRequestException('before is not a valid cursor');
+  return { at, id };
 }

@@ -6,7 +6,7 @@ const LOCK_KEY = 7_340_001; // one instance at a time when several API replicas 
 
 /**
  * Housekeeping that must keep running in production: creates the coming days'
- * location partitions and drops those older than the retention period (D6: 90 days).
+ * location and vehicle telemetry partitions and drops those older than the retention period (D6: 90 days).
  * Runs at startup and every 6 hours. Set MAINTENANCE_DISABLED=1 to run it from an external scheduler instead.
  */
 @Injectable()
@@ -34,6 +34,7 @@ export class MaintenanceService implements OnModuleInit, OnModuleDestroy {
         const got = (await c.query('SELECT pg_try_advisory_xact_lock($1) AS ok', [LOCK_KEY])).rows[0].ok;
         if (!got) return false;
         await c.query('SELECT geo.maintain_location_partitions(7, $1)', [days]);
+        await c.query('SELECT geo.maintain_telemetry_partitions(7, $1)', [days]);
         return true;
       });
     } catch (e) {

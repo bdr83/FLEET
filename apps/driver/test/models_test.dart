@@ -485,4 +485,18 @@ void main() {
     expect(actionLabel(t, TaskAction.complete), 'أنهيت الجولة');
     expect(failReasonsFor(t), wasteFailReasons);
   });
+
+  test('pre-trip checklist and answers', () {
+    final cl = Checklist.fromJson({
+      'name': 'الفحص الأساسي', 'template_id': null, 'required': true, 'recent_ok': false, 'valid_hours': 8,
+      'items': [{'code': 'brakes', 'label': 'الفرامل', 'severity': 'critical'}, {'code': 'horn', 'label': 'البوق', 'severity': 'minor'}],
+    });
+    expect(cl.needed, isTrue);
+    expect(cl.items.first.critical, isTrue);
+    expect(Checklist.fromJson({'items': [], 'required': true, 'recent_ok': true}).needed, isFalse);
+    expect(inspectionProblem(cl.items, {'brakes': true}, {}), contains('1'));
+    expect(inspectionProblem(cl.items, {'brakes': false, 'horn': true}, {}), contains('الفرامل'));
+    expect(inspectionProblem(cl.items, {'brakes': false, 'horn': false}, {'brakes': 'ضعيفة'}), isNull);
+    expect(inspectionProblem(cl.items, {'brakes': true, 'horn': true}, {}), isNull);
+  });
 }

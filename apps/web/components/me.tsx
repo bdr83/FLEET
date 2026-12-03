@@ -9,6 +9,9 @@ export interface Me {
   packs?: string[];
   scope: { legal_entity_ids: string[]; branch_ids: string[] };
   legal_entities: { id: string; name: string; country: string; currency: string; timezone: string }[];
+  mfa_enabled?: boolean;
+  /** An administrator chose the current password: only the account screen works until it is replaced. */
+  must_change_password?: boolean;
 }
 export const MeContext = createContext<Me | null>(null);
 export function useMe(): Me {

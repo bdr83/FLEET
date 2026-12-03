@@ -2,18 +2,21 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError, session } from '@/lib/api';
-import { PACK_INFO, ROLE } from '@/lib/format';
+import { ROLE } from '@/lib/format';
+import { PackPicker } from '@/components/pack-picker';
 import { ErrorBox, useAction } from '@/components/ui';
 
 interface Membership { tenant_id: string; tenant_name: string; tenant_status: string; role_code: string }
-type Step = 'email' | 'register' | 'forgot' | 'sent' | 'phone' | 'code' | 'pick';
+type Step = 'email' | 'register' | 'forgot' | 'sent' | 'phone' | 'code' | 'mfa' | 'pick';
 
 /** Email + password (or phone → OTP when enabled) → pick a company, or create the first one. */
 export function LoginForm({ phoneEnabled }: { phoneEnabled: boolean }) {
   const router = useRouter();
-  const next = useSearchParams().get('next');
+  const params = useSearchParams();
+  const next = params.get('next');
   const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
-  const [step, setStep] = useState<Step>('email');
+  // After a password reset or an invitation, the authenticator step continues here (the token waits in a cookie).
+  const [step, setStep] = useState<Step>(params.get('step') === 'mfa' ? 'mfa' : 'email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -28,10 +31,16 @@ export function LoginForm({ phoneEnabled }: { phoneEnabled: boolean }) {
 
   useEffect(() => { session('methods').then((m) => setResetOn(!!m.password_reset)).catch(() => undefined); }, []);
 
-  const go = () => { router.replace(target); router.refresh(); };
-  const afterLogin = async (r: { memberships?: Membership[] }) => {
+  const [mustChange, setMustChange] = useState(false);
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [mfaCode, setMfaCode] = useState('');
+  const go = (force = mustChange) => { router.replace(force ? '/settings?tab=account' : target); router.refresh(); };
+  const afterLogin = async (r: { memberships?: Membership[]; mfa_required?: boolean; password_change_required?: boolean }) => {
+    if (r.mfa_required) { setMfaCode(''); setStep('mfa'); return; }
+    const must = !!r.password_change_required;
+    setMustChange(must);
     const ms = r.memberships ?? [];
-    if (ms.length === 1) { await session('select', { tenant_id: ms[0].tenant_id }); go(); return; }
+    if (ms.length === 1) { await session('select', { tenant_id: ms[0].tenant_id }); go(must); return; }
     setList(ms);
     setStep('pick');
   };
@@ -48,6 +57,10 @@ export function LoginForm({ phoneEnabled }: { phoneEnabled: boolean }) {
   const forgot = submit(async () => { await session('forgot', { email }); setStep('sent'); });
   const requestCode = submit(async () => { const r = await session('request', { phone }); setDevCode(r.dev_code ?? null); setStep('code'); });
   const verify = submit(async () => afterLogin(await session('verify', { phone, code })));
+  const mfa = submit(async () => {
+    try { await afterLogin(await session('mfa', useRecovery ? { recovery_code: mfaCode } : { code: mfaCode })); }
+    catch (e) { if (e instanceof ApiError && e.status === 401) throw new ApiError(401, 'الرمز غير صحيح أو انتهت صلاحيته'); throw e; }
+  });
   const pick = (id: string) => run(async () => { await session('select', { tenant_id: id }); go(); });
   const onboard = submit(async () => {
     if (!packs.length) throw new ApiError(400, 'اختر نشاطًا واحدًا على الأقل');
@@ -130,6 +143,21 @@ export function LoginForm({ phoneEnabled }: { phoneEnabled: boolean }) {
             <button type="button" onClick={() => { setStep('phone'); setCode(''); }}>تغيير الرقم</button>
           </form>
         )}
+        {step === 'mfa' && (
+          <form className="form" onSubmit={mfa}>
+            <h2>التحقق بخطوتين</h2>
+            <p className="muted" style={{ margin: 0 }}>{useRecovery ? 'أدخل أحد رموز الاسترداد التي حفظتها عند التفعيل. كل رمز يعمل مرة واحدة.' : 'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.'}</p>
+            <label className="field">{useRecovery ? 'رمز الاسترداد' : 'رمز التحقق'}
+              <input className="num" name="mfa_code" dir="ltr" inputMode={useRecovery ? 'text' : 'numeric'} autoComplete="one-time-code"
+                maxLength={useRecovery ? 20 : 6} value={mfaCode} onChange={(e) => setMfaCode(e.target.value)} required autoFocus />
+            </label>
+            <button className="primary" disabled={busy}>تحقق</button>
+            <button type="button" className="link" onClick={() => { setUseRecovery(!useRecovery); setMfaCode(''); }}>
+              {useRecovery ? 'استخدام تطبيق المصادقة' : 'لا أستطيع الوصول للتطبيق: استخدم رمز استرداد'}
+            </button>
+            <button type="button" onClick={to('email')}>رجوع</button>
+          </form>
+        )}
         {step === 'pick' && (
           <div className="stack">
             {list.length > 0 && <>
@@ -147,13 +175,7 @@ export function LoginForm({ phoneEnabled }: { phoneEnabled: boolean }) {
               </label>
               <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
                 <legend className="muted" style={{ marginBottom: 6 }}>نشاط شركتك (تقدر تغيّره من الإعدادات)</legend>
-                {PACK_INFO.map((p) => (
-                  <label key={p.code} className="row" style={{ gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
-                    <input type="checkbox" name={`pack-${p.code}`} style={{ width: 'auto', marginTop: 4 }} checked={packs.includes(p.code)}
-                      onChange={(e) => setPacks((x) => e.target.checked ? [...x, p.code] : x.filter((c) => c !== p.code))} />
-                    <span>{p.label}<br /><span className="muted" style={{ fontSize: '0.85em' }}>{p.hint}</span></span>
-                  </label>
-                ))}
+                <PackPicker value={packs} onChange={setPacks} />
               </fieldset>
               <button className="primary" disabled={busy}>إنشاء الشركة (تجربة مجانية)</button>
             </form>

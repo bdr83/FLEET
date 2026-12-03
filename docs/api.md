@@ -18,6 +18,16 @@
 | POST | `/auth/token` | `{tenant_id}` بـ user_token → `access_token` (15 دقيقة) + `refresh_token` (30 يومًا) |
 | POST | `/auth/refresh` | تدوير؛ إعادة استخدام رمز قديم تلغي كل جلسات المستخدم في الشركة |
 | POST | `/auth/logout` | يلغي refresh token |
+| POST | `/auth/mfa/verify` | `{mfa_token, code}` أو `{mfa_token, recovery_code}` → `user_token` + الشركات. أي دخول لحساب مفعّل عليه 2FA يعيد `{mfa_required: true, mfa_token}` (5 دقائق) بدل `user_token` |
+| GET | `/auth/mfa` | حالة 2FA وعدد رموز الاسترداد المتبقية (access_token) |
+| POST | `/auth/mfa/setup` | `{current_password}` → `{secret, otpauth_url}` |
+| POST | `/auth/mfa/enable` | `{code}` → `{recovery_codes}` تُعرض مرة واحدة |
+| POST | `/auth/mfa/disable` | `{current_password, code}` |
+| POST | `/auth/mfa/recovery-codes` | `{code}` رموز جديدة تلغي القديمة |
+| GET | `/auth/invitations/:token` | بيانات الدعوة (الشركة، الدور، البريد، وهل للبريد حساب) |
+| POST | `/auth/invitations/accept` | `{token, password, display_name?}` → `user_token` + الشركات. حساب قائم يثبت كلمة مروره، جديد يضع كلمة مروره. الرابط لمرة واحدة |
+
+حساب أضافه مدير بكلمة مرور أولى يتلقى `password_change_required: true`، وكل مسار عدا `/me` وتغيير كلمة المرور يرد 403 `password_change_required` حتى يغيّرها.
 
 إضافة عضو (`POST /members`) تقبل `phone` أو `email`، ومع البريد كلمة مرور أولى اختيارية `password` تُطبَّق فقط إن لم يكن للحساب كلمة مرور.
 
@@ -25,10 +35,10 @@
 
 | الطريقة | المسار | الوصف |
 |---|---|---|
-| GET | `/packs` | `{available, enabled}`: الحزم المتاحة (delivery، freight، staffing، concrete، internal، distribution، coldchain، courier، moving، containers، tankers، warehouse، ecommerce، school، shuttle، taxi، tour، equipment، rental، oilgas، cranes، service، waste) والمفعّلة للشركة |
+| GET | `/packs` | `{available, enabled}`: الحزم المتاحة (لكل حزمة `stage`: `launch` جاهزة، `pilot` تجريبية، `restricted` تحتاج اعتماد إجراءات سلامة) (delivery، freight، staffing، concrete، internal، distribution، coldchain، courier، moving، containers، tankers، warehouse، ecommerce، school، shuttle، taxi، tour، equipment، rental، oilgas، cranes، service، waste) والمفعّلة للشركة |
 | PUT | `/packs` | `{packs: [...]}` بصلاحية `org:write`؛ يُسجَّل في سجل التدقيق |
 
-`POST /tenants` يقبل `packs` (بدونها تُفعَّل كل الحزم). مسارات حزمة غير مفعّلة ترد 403 `pack_disabled`، وكذلك إنشاء مهمة من نوعها. أنواع المهام العامة (خارج الحزم) مسموحة دائمًا. `GET /me` يعيد `packs`.
+`POST /tenants` يقبل `packs` (بدونها تُفعَّل الحزم الجاهزة فقط: delivery، staffing، concrete، internal، distribution). مسارات حزمة غير مفعّلة ترد 403 `pack_disabled`، وكذلك إنشاء مهمة من نوعها. أنواع المهام العامة (خارج الحزم) مسموحة دائمًا. `GET /me` يعيد `packs`.
 
 ## المؤسسة
 
@@ -42,13 +52,15 @@
 | POST | `/members` | members:write | `{phone, role_code, scope_legal_entity_ids?, scope_branch_ids?, valid_until?}` |
 | PATCH | `/members/:id` | members:write | تغيير الدور أو النطاق أو مدة الصلاحية |
 | DELETE | `/members/:id` | members:write | إلغاء فوري + إلغاء الجلسات |
+| GET/POST | `/members/invitations` | members:read / members:write | `{email, role_code, scope_*?, expires_days? (1–30)}` → `invite_url` يُعرض مرة واحدة، ويُرسل بالبريد إن كان SMTP مضبوطًا |
+| DELETE | `/members/invitations/:id` | members:write | إلغاء دعوة لم تُقبل |
 | GET | `/audit-log` | members:read | آخر 200 حدث |
 
 قواعد: المالك وحده يمنح دور المالك أو يعدّل مالكًا، ولا تبقى مؤسسة بلا مالك.
 
 ## الأدوار القياسية
 
-owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driver، customer. التفاصيل في `db/migrations/0005_identity.sql`.
+owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driver، customer، employee، expert (اعتماد الثوابت فقط). التفاصيل في `db/migrations/0005_identity.sql`.
 
 ## الأسطول والسائقون (P2)
 
@@ -119,6 +131,81 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 |---|---|---|---|
 | GET | `/map/live?since=&stale_after=300` | fleet:read | السائقون في مناوبة مفتوحة: آخر موقع، البطارية، المهمة الحالية، و`stale` إذا انقطع الموقع. مع `since` (قيمة `server_time` من الرد السابق) يعيد من تحرّك فقط |
 | GET | `/shifts/:id/track` | fleet:read | مسار المناوبة لإعادة العرض، مع المسافة والمدة وأعلى سرعة |
+| GET | `/map/vehicles?since=&stale_after=600` | fleet:read | المركبات بأجهزة تتبع وآخر حالتها (الموقع، السرعة، المحرك، العداد، الوقود، الحرارة)، والسائق إن كان في مناوبة. مستقلة عن الهواتف والمناوبات |
+
+## أجهزة التتبع (Telematics)
+
+| الطريقة | المسار | الصلاحية | الوصف |
+|---|---|---|---|
+| GET | `/telematics/devices?status=` | fleet:read | الأجهزة مع التركيب الحالي وآخر اتصال |
+| POST | `/telematics/devices` | fleet:write | `{vendor: teltonika\|jimi\|tracksolid\|queclink\|ruptela\|generic\|other, imei, model?, serial_no?, firmware?, sim_iccid?, sim_msisdn?, sim_carrier?, notes?}` → الجهاز + `device_key` يظهر مرة واحدة. IMEI مسجّل لجهاز فعّال = 409 `imei_registered` |
+| GET | `/telematics/devices/:id` | fleet:read | التفاصيل + سجل التركيب + آخر نقطة |
+| PATCH | `/telematics/devices/:id` | fleet:write | الطراز والبرنامج والشريحة والملاحظات، و`status` (in_stock، faulty، retired). الاستبعاد يلغي المفتاح |
+| POST | `/telematics/devices/:id/key` | fleet:write | مفتاح جديد؛ القديم يتوقف فورًا |
+| POST | `/telematics/devices/:id/install` | fleet:write | `{asset_id, installed_at?, is_primary? (true), notes?}`؛ 409 `vehicle_has_primary_device` أو `device_installed` |
+| POST | `/telematics/devices/:id/remove` | fleet:write | `{removed_at?, reason?, faulty?}` |
+| GET | `/assets/:id/telematics` | fleet:read | آخر حالة المركبة وأجهزتها الحالية والسابقة |
+| GET | `/assets/:id/track?from=&to=` | fleet:read | مسار المركبة من جهازها (افتراضيًا آخر 24 ساعة، حتى 7 أيام، 10,000 نقطة) مع المسافة وأعلى سرعة وفرق العداد |
+| POST | `/telematics/ingest` | ترويسة `X-Device-Key` | `{points: [{recorded_at, lat?, lng?, speed_kmh?, heading?, altitude_m?, satellites?, hdop?, ignition?, movement?, odometer_km?, engine_hours?, ext_voltage?, battery_voltage?, fuel_pct?, fuel_l?, temp1_c?, temp2_c?, event?, io?}]}` حتى 500 نقطة → `{received, stored, duplicates, not_installed, out_of_window, invalid, errors}` |
+
+### المناطق والتنبيهات والرحلات
+
+| الطريقة | المسار | الصلاحية | الوصف |
+|---|---|---|---|
+| GET/POST | `/geofences` | fleet:read / fleet:write | `{name, kind: circle, center: [lat, lng], radius_m}` أو `{name, kind: polygon, points: [[lat, lng], ...]}` (3–200 زاوية، غير متقاطع) |
+| PATCH | `/geofences/:id` | fleet:write | `{name?, active?}`؛ لا حذف |
+| GET/POST | `/alert-rules` | fleet:read / fleet:write | `{name, kind, threshold?, geofence_id?, asset_ids? (null = الكل), params?, cooldown_min? (10)}`. الأنواع: `overspeed` (كم/س، ومع `geofence_id` داخل المنطقة فقط)، `geofence_enter`، `geofence_exit`، `low_voltage` (فولت)، `unplug`، `after_hours` (`params: {from, to}` بتوقيت الكويت)، `device_offline` (دقائق) |
+| PATCH | `/alert-rules/:id` | fleet:write | الاسم والحد والمركبات والدوام والتهدئة والتفعيل |
+| GET | `/alerts?status=open\|acknowledged\|all&kind=&asset_id=&before=` | fleet:read | الأحدث أولًا، 100 لكل صفحة مع `next_cursor`، و`open` عدد المفتوحة |
+| POST | `/alerts/:id/ack` | fleet:write | `{note?}`؛ مرة واحدة (409 بعدها) |
+| GET | `/assets/:id/trips?date=YYYY-MM-DD` | fleet:read | رحلات وتوقفات يوم بتوقيت الكويت مع المجاميع |
+
+تُقيَّم القواعد عند الاستقبال على النقاط الأحدث من آخر حالة للمركبة وبترتيبها الزمني. أول رؤية للمركبة تسجّل هل هي داخل المنطقة دون تنبيه. التنبيه نفسه (القاعدة + المركبة + الوقت) لا يُكتب مرتين، ولا يتكرر للمركبة قبل انقضاء `cooldown_min`. انقطاع الجهاز يُفحص كل 5 دقائق.
+
+### الملف الرقمي للمركبة
+
+| الطريقة | المسار | الصلاحية | الوصف |
+|---|---|---|---|
+| POST/PATCH | `/assets`، `/assets/:id` | fleet:write | حقول جديدة: `chassis_no`، `color`، `fuel_type` (petrol، diesel، hybrid، electric، lpg، cng، none)، `ownership_type` (owned، financed، leased، rented، client_owned)، `department`، `payload_kg`، `engine_hours`، `refrigerated`، `default_worker_id` (`null` يزيله) |
+| GET | `/assets/:id/profile` | fleet:read | نظرة عامة: البيانات مع الفرع والسائق المعتاد، جهاز التتبع وآخر حالة، الوثائق (منتهية / تنتهي خلال 30 يومًا)، الصيانة المفتوحة، التنبيهات المفتوحة، تكاليف 12 شهرًا، الضمان والاستبدال والتخلص. `lifecycle.book_value` فقط لمن يملك billing:read |
+| GET | `/assets/:id/activity?before=` | fleet:read | سجل التغييرات: الإجراء والفاعل والوقت وأسماء الحقول المتغيرة فقط (بلا قيم) |
+| GET/PUT | `/assets/:id/lifecycle` | fleet:read + billing:read / fleet:write + billing:read | الشراء والتكلفة والمورد، الضمان (تاريخ أو كم)، الإهلاك (`straight_line`، `declining_balance`، `none`، العمر بالأشهر، القيمة المتبقية)، خطة الاستبدال، التخلص (`sold`، `scrapped`، `returned`، `written_off`، `transferred`). الحقول الغائبة تبقى. يرد `depreciation` محسوبًا (القيمة الدفترية، المتراكم، الشهري، ربح أو خسارة البيع). التخلص يجعل المركبة `retired` |
+| GET/POST | `/assets/:id/contracts` | fleet:read + billing:read / fleet:write + billing:read | `{kind: financing\|lease\|rental\|insurance, counterparty, ref_no?, starts_on, ends_on?, principal?, down_payment?, periodic_amount?, period?: monthly\|quarterly\|yearly\|once, installments?, first_due_on?, coverage? (insurance), deductible?}` |
+| GET | `/asset-contracts/:id` | fleet:read + billing:read | العقد مع جدول الأقساط (مدفوع، متأخر، مستحق) والمدفوعات |
+| PATCH | `/asset-contracts/:id` | fleet:write + billing:read | `{status: ended\|canceled, ended_on?}` أو تصحيح `ends_on`، `ref_no`، `notes`. المبالغ والجدول ثابتة. إنهاء عقد مغلق 409 |
+| POST | `/asset-contracts/:id/payments` | fleet:write + billing:read | `{installment_no, paid_on?, amount? (القسط), reference?}`؛ القسط نفسه مرتين 409 |
+| GET | `/asset-contracts/attention?days=30` | fleet:read + billing:read | العقود السارية التي تنتهي خلال المدة أو عليها قسط متأخر |
+
+### الفحص والعيوب والصيانة التصحيحية
+
+| الطريقة | المسار | الصلاحية | الوصف |
+|---|---|---|---|
+| GET/PUT | `/fleet-settings` | fleet:read / org:write | `{require_pre_trip, pre_trip_valid_hours (1–72، 12)}`. عند التفعيل لا تبدأ وردية بمركبة دون فحص قبل الرحلة بلا عيب حرج خلال المدة: `409 pre_trip_inspection_required` |
+| GET/POST | `/inspection-templates` | fleet:read / fleet:write | قائمة الشركة `{name, kind: pre_trip\|post_trip\|periodic, asset_types?, items: [{code, label, severity: critical\|major\|minor}]}`؛ دونها تُطبّق القائمة الأساسية (16 بندًا) |
+| PATCH | `/inspection-templates/:id` | fleet:write | `{name?, active?, items?}`؛ الفحوصات السابقة تحتفظ ببنودها |
+| GET | `/inspection-checklist?asset_id=&kind=` | fleet:read | القائمة التي تنطبق على المركبة |
+| GET/POST | `/inspections` | fleet:read / fleet:write | فحص من المكتب أو الورشة `{asset_id, kind, results: [{code, ok, note?}], signed_name, odometer_km?, note?, photo_ids?}`. كل بند يُجاب مرة واحدة. فلاتر `asset_id`، `failed=true`، `before` |
+| GET | `/inspections/:id` | fleet:read | مع العيوب الناتجة |
+| POST | `/inspections/:id/review` | fleet:write | مراجعة المشرف مرة واحدة (409 بعدها) |
+| GET | `/driver/inspection-checklist?asset_id=` | shift:own | القائمة، `required`، `recent_ok`، آخر فحص |
+| POST | `/driver/inspections` | shift:own | `{client_op_id, asset_id, kind, results, odometer_km?, confirmed: true}`؛ يُوقَّع باسم السائق؛ لا يتكرر |
+| GET | `/defects?status=open\|closed\|all&asset_id=` | fleet:read | الحرجة أولًا، مع أمر العمل وحالة المركبة |
+| POST | `/defects` | fleet:write | بلاغ عطل `{asset_id, description, severity}` |
+| POST | `/defects/:id/assess` | fleet:write | `{severity?, estimate_cost?, note?}`؛ تخفيض عيب حرج يحتاج org:write وملاحظة |
+| POST | `/defects/:id/approve` | fleet:write | يفتح أمر عمل تصحيحيًا (يوقف المركبة إن كان العيب حرجًا) أو `{work_order_id}` لأمر مفتوح لنفس المركبة |
+| POST | `/defects/:id/verify` | fleet:write | فحص الجودة بعد إغلاق أمر العمل: `{passed: true}` يعيد المركبة للخدمة إن لم يمسكها شيء آخر؛ `{passed: false, note}` يعيده للتقييم |
+| POST | `/defects/:id/defer` | fleet:write | `{until, reason}`؛ غير مسموح للعيب الحرج |
+| POST | `/defects/:id/dismiss` | fleet:write | `{reason}`؛ استبعاد عيب حرج يحتاج org:write |
+
+العيب الحرج المفتوح (بلاغ، تقييم، إصلاح، بانتظار فحص الجودة) يجعل المركبة `out_of_service` بمشغّل في قاعدة البيانات، ومشغّل آخر يرفض إعادتها إلى `available` أو `in_use` (`409 vehicle_has_critical_defect`) من أي شاشة أو قطاع. كل القطاعات ترفض إسناد مركبة `out_of_service`.
+
+### بوابة Teltonika (TCP)
+
+عملية منفصلة `node dist/gateway.js` (المنفذ `TELTONIKA_PORT`، افتراضيًا 5027) تستقبل أجهزة Teltonika ببروتوكولها الثنائي Codec 8 و 8E: الجهاز يعرّف نفسه بالـ IMEI، والبوابة تقبله فقط إن كان مسجّلًا بمصنّع `teltonika` لشركة فعّالة، ثم تقرّ بكل حزمة بعد حفظها. القيم: 239 المحرك، 240 الحركة، 16 العداد (متر)، 66/67 الجهد (mV)، 72/73 حرارة Dallas، 84/89 الوقود، والباقي يُحفظ خامًا في `io`. للتجربة: `node scripts/teltonika-sim.js <host> <port> <imei>`.
+
+البروتوكول لا يحمل سرًا غير الـ IMEI، لذا تُشغَّل البوابة خلف APN خاص أو جدار حماية مقيّد بعناوين مشغّل الشرائح.
+
+قواعد الاستقبال: النقطة نفسها (الجهاز + الوقت) لا تُخزن مرتين، فإعادة إرسال ذاكرة الجهاز آمنة. تُقبل النقاط من 7 أيام مضت حتى 5 دقائق قادمة. `lat`/`lng` معًا أو لا شيء، و(0,0) مرفوضة. القيم الغائبة تبقى فارغة لا صفرًا. النقطة تُنسب للمركبة التي كان الجهاز مركّبًا عليها وقتها. آخر حالة المركبة تأتي من جهازها الرئيسي فقط ولا ترجع للخلف، وتحتفظ بآخر موقع إن غابت الإشارة. تُحذف النقاط بعد 90 يومًا (`LOCATION_RETENTION_DAYS`).
 | GET | `/reports/tasks?from=&to=&group=day\|worker\|branch&tz=&format=csv` | reports:read | الإجمالي، المكتملة، الفاشلة، الملغاة، المفتوحة، نسبة الالتزام بالموعد، متوسط مدة التنفيذ |
 | GET | `/reports/drivers?from=&to=&format=csv` | reports:read | لكل سائق: المهام، الالتزام بالموعد، ساعات المناوبة، الكيلومترات من GPS |
 | GET | `/reports/fleet?from=&to=&format=csv` | reports:read | لكل مركبة: المناوبات، ساعات الاستخدام، نسبة الاستغلال، الكيلومترات من العدّاد |
@@ -210,6 +297,20 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 - المصروف المعتمد يُقيَّد تلقائيًا: مطالبة السائق دائنة لحسابه (2010)، ومصروف المكتب دائن للمصروفات المستحقة (2000).
 - المنصة لا تحتفظ بأموال (D5): مبالغ COD والدفعات سجلات لأموال تحتفظ بها الشركة المشتركة نفسها.
 
+### تسوية مستحقات التجّار (القطاع 1)
+
+| الطريق | الصلاحية | ما يفعله |
+|---|---|---|
+| `GET /v1/merchant-settlements/preview?customer_id&period_to&period_from?&offset_invoices?` | `billing:read` | ما سيحمله الكشف الآن دون حفظ: تحصيلات COD غير المسوّاة حتى نهاية الفترة (بتاريخ الشركة المحلي)، الفواتير المقترح مقاصّتها، الصافي، والمحتجز حاليًا للتاجر |
+| `POST /v1/merchant-settlements` | `billing:write` | مسودة (تحجز تحصيلاتها). مسودة واحدة لكل تاجر؛ 409 إن لم يوجد ما يُسوّى |
+| `GET /v1/merchant-settlements?customer_id&status` و`/:id` | `billing:read` | القائمة (`line_count`)، والتفاصيل بالأسطر والمقاصّة |
+| `POST /v1/merchant-settlements/:id/confirm` | `billing:write` | ترقيم `MS-YYYY-#####` ونشر المقاصّة دفعة `cod_offset` واحدة بعد إعادة التحقق من رصيد كل فاتورة |
+| `POST /v1/merchant-settlements/:id/pay {reference, paid_on?}` | `billing:write` | تسجيل تحويل الصافي (مدين 2300 دائن 1010)؛ 409 إن كان المحتجز أقل (صُرف يدويًا) |
+| `POST /v1/merchant-settlements/:id/void {reason}` | `billing:write` | المسودة فقط، وتحرّر تحصيلاتها |
+| `GET /v1/portal/settlements` و`/:id` | `portal:own` | التاجر يرى كشوفه المعتمدة والمدفوعة فقط |
+
+رسوم التوصيل تبقى في الفواتير (أسعار العقد)، والكشف يقاصّها من COD فقط، فلا تُفوتر مرتين.
+
 ## قطاع التوصيل delivery@1 (D1–D6)
 
 بيانات الطلب في `attributes` ويتحقق منها القطاع عند الإنشاء والتعديل: `dropoff` و`pickup` كعنوان كويتي `{area, block, street, avenue, house, floor, apartment, notes, lat, lng, phone}`، و`recipient {name, phone}`، و`cod_amount` و`delivery_fee` و`tip` (مبالغ بثلاث خانات)، و`external_order_id`، و`items_count`. يُبنى `address` من عنوان التسليم تلقائيًا. كل طلب توصيل يحصل على رمز مستلم من 4 أرقام ورابط تتبع صالح 14 يومًا.
@@ -249,6 +350,18 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 
 في `/driver/sync`: `milestone {code: loaded|at_site|pour_start|pour_end}` بالترتيب (`stage_out_of_order`، `stage_already_recorded`)، و`loaded` يسجّل وقت الخلط في التذكرة. `ticket {poured_m3, returned_m3?, signed_by, file_key?}` بعد انتهاء الصب فقط؛ المصبوب والمرتجع لا يتجاوزان الحمولة (`quantity_exceeds_load`)، والتذكرة لا تُعدّل بعد التوقيع (`already_signed`، ومحمية في قاعدة البيانات). التوقيع يكتب `attributes.quantities = {m3, hour}` للفاتورة: الساعات = الانتظار بعد المجاني بالربع ساعة. الإكمال يحتاج التذكرة (`proof_required`)، والمراجعة كذلك. أسباب الفشل: site_not_ready, age_exceeded, rejected_by_site, truck_breakdown, pump_breakdown, customer_canceled, other (سبب من قطاع آخر يُرفض `invalid_reason`). `GET /driver/tasks` يضيف `ticket` للحمولات.
 
+### اعتماد الثوابت (القطاع 20)
+
+| الطريق | الصلاحية | ما يفعله |
+|---|---|---|
+| `GET /v1/concrete/settings?legal_entity_id` | `tasks:read` | القيم مع `approval.status`: `defaults_unverified` أو `unverified` أو `approved` (مع اسم الخبير ووقته) |
+| `PUT /v1/concrete/settings` | `org:write` | كما كان، ما لم تُعتمد القيم؛ بعد الاعتماد 409 ويلزم اقتراح |
+| `GET/POST /v1/concrete/settings/proposals`، `GET :id` | `tasks:read` / `org:write` | اقتراح بالقيم وسبب إلزامي (يُخزَّن الطقم كاملًا مع القيم السابقة والفروق `changes`)؛ اقتراح واحد منتظر لكل شركة قانونية |
+| `POST /v1/concrete/settings/proposals/:id/approve {expert_name, note?}` | `constants:approve` | شخص غير المقترِح يعتمد فتسري القيم؛ 409 إن تغيّرت القيم منذ الاقتراح |
+| `POST .../:id/reject {note}` و`.../:id/withdraw` | `constants:approve` / `org:write` | رفض بسبب، أو سحب من المقترِح |
+
+الدور الجديد `expert` يملك `constants:approve` و`tasks:read` و`org:read` فقط. المنصة لا تضع القيم.
+
 ## قطاع توريد السائقين staffing@1 (القطاع 14)
 
 طلب العميل يُوفَّر بتعيين سائقين عليه لفترات. كل يوم عمل في التعيين مهمة عادية بنوع `staffing@1` ورقم `REF-seq-YYYYMMDD` ونافذة الدوام بتوقيت الشركة (نهاية قبل البداية = دوام ليلي ينتهي في اليوم التالي)، مسندة للسائق إسنادًا حصريًا، ولها صف في `ops.staffing_shift`. تُولَّد المناوبات حتى 93 يومًا مقدمًا، و`POST /staffing/generate` يكمل الباقي (مهمة يومية في الإنتاج). حالة الطلب تُشتق: upcoming، active، ended، canceled.
@@ -277,6 +390,8 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 في `/driver/sync`: `milestone {code: check_in|check_out}`؛ الحضور بعد القبول ويفتح قبل بداية الدوام بساعتين (`too_early`) ويسجّل بُعده عن الموقع إن أُرسل الموقع، والبدء `in_progress` يحتاج الحضور، والانصراف يحتاج الحضور، والإكمال يحتاج الانصراف (`proof_required`). الإكمال يكتب `attributes.quantities = {hour}` (الوقت من الحضور للانصراف مقرّبًا) أو `{day: 1}`. أسباب المغادرة المبكرة: sick, vehicle_breakdown, sent_home_by_customer, other. `GET /driver/tasks` يعرض مناوبات التوريد التي تبدأ خلال 36 ساعة فقط. اعتماد العميل (أو المكتب) = المراجعة، ثم الفاتورة بسعر "ساعة" أو "يوم" في عقد العميل لنوع `staffing@1`.
 
 
+أفق المناوبات: تُولَّد 93 يومًا مقدمًا، ومهمة خلفية كل 6 ساعات تمدّد التعيينات السارية (حتى نهايتها) دون تكرار اليوم. `GET /v1/staffing/horizon` (`tasks:read`) يعرض لكل تعيين آخر يوم له مناوبة والهدف و`behind`.
+
 ## قطاع الأسطول الداخلي internal@1 (القطاع 21)
 
 طلب المركبة يمر بـ `pending → approved|rejected → allocated → in_use → returned` أو `canceled`. التخصيص ينشئ مهمة `internal@1` بمرجع الطلب وحجزًا حصريًا للمركبة (والسائق إن وُجد) طوال الفترة، فقيود الإسناد نفسها تمنع الحجز المزدوج مع أي قطاع. الإسناد بلا سائق (قيادة ذاتية) مسموح: `assignment.worker_id` اختياري بشرط وجود مركبة.
@@ -300,6 +415,21 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 
 تطبيق السائق (مشوار مع سائق): `task_status accepted` ← `milestone vehicle_out {odometer_km, fuel?}` ← `in_progress` ← `milestone vehicle_back {odometer_km, fuel?}` ← `completed`. أسباب الرفض الجديدة: `odometer_required`، `odometer_too_low`، `vehicle_booked`. مشوار يتعذّر في الطريق يبقى «مع الموظف» حتى يسجّل المكتب الإرجاع، والمهمة تبقى فاشلة.
 
+### المفاتيح وتحميل التكلفة الشهري
+
+| الطريق | الصلاحية | ما يفعله |
+|---|---|---|
+| `GET /v1/internal/keys?asset_id&status` | `tasks:read` | المفاتيح بحاملها وموعد إرجاعها و`overdue` |
+| `POST /v1/internal/keys {asset_id, label, tag?}` | `fleet:write` | تسجيل مجموعة مفاتيح (التسمية فريدة لكل مركبة) |
+| `POST /v1/internal/keys/:id/issue {request_id \| worker_id \| holder_name, due_back_at?}` | `tasks:write` | مع `request_id`: الحامل سائق المشوار أو الطالب، والموعد نهاية الحجز، ويعود المفتاح تلقائيًا عند إرجاع المركبة |
+| `POST .../:id/return`، `/lost {note}`، `/found`، `/retire {note}` | `tasks:write` (`retire`: `fleet:write`) | حركات المفتاح |
+| `GET /v1/internal/keys/:id/movements` | `tasks:read` | السجل (إضافة فقط) |
+| `GET /v1/internal/chargebacks?month=YYYY-MM` | `reports:read` | كشف الشهر لكل إدارة مع الميزانية والفرق والحالة |
+| `POST /v1/internal/chargebacks {month}` | `billing:write` | حساب المسودة (أو إعادته)؛ الإدارات المعتمدة لا تتغيّر |
+| `POST /v1/internal/chargebacks/approve {month}` | `billing:write` | بعد انتهاء الشهر فقط؛ المعتمد مقفل في قاعدة البيانات |
+
+`monthly_budget` اختياري على الإدارة، و`GET /internal/exceptions` يضيف `keys_overdue`.
+
 ## قطاع التوزيع الذاتي distribution@1 (القطاع 29)
 
 المسار يمر بـ `planned → loaded → out → back → settled` أو `canceled`. المسار مهمة `distribution@1` (`attributes.kind = route`) بإسناد حصري للمركبة والسائق لنافذة اليوم (افتراضيًا 06:00–18:00 بتوقيت الشركة)، وكل توقف مهمة (`kind = stop`، مرجعها `DR-n-seq`) بإسناد للسائق غير حصري. الكميات حتى 3 منازل عشرية، والمبالغ بالدينار حتى 3 منازل.
@@ -317,6 +447,17 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 | `GET /v1/distribution/report?from&to` | `reports:read` | لكل مسار في الفترة: التوقفات المنجزة والمتعذّرة، الكم، قيمة المخطط والمسلَّم والمرتجع، النقد المستحق والمحصّل، مع المجاميع |
 
 تطبيق السائق: على المسار `task_status accepted` ← `milestone load_checked {odometer_km}` ← `in_progress` (فتنتقل التوقفات إلى «مقبولة») ← نوع عملية جديد `stop {task_id, delivered, returned?, cash_collected?, received_by?}` أو `{closed_reason}` لكل توقف ← `milestone route_back {odometer_km}` (بعد إغلاق كل التوقفات) ← `completed`. لا يُرسل `task_status` على مهمة التوقف. أسباب الرفض الجديدة: `route_not_started`، `stop_already_recorded`، `item_not_planned`، `quantity_exceeds_plan`، `cash_required`، `stops_open`. أسباب التعذّر: shop_closed, refused, no_cash, no_space, vehicle_breakdown, other.
+
+### الدُفعات وتواريخ الصلاحية
+
+| الطريق | الصلاحية | ما يفعله |
+|---|---|---|
+| `GET /v1/distribution/batches?sku&status&expiring_within` | `tasks:read` | الدُفعات بالأيام المتبقية (بتاريخ الشركة المحلي) |
+| `POST /v1/distribution/batches {product_id, batch_no, expiry_date, produced_on?, qty?}` | `tasks:write` | رقم الدفعة فريد لكل صنف |
+| `POST /v1/distribution/batches/:id/recall {reason}` | `tasks:write` | استدعاء نهائي |
+| `GET /v1/distribution/batches/:id/trace` | `tasks:read` | كل توقف حمل الدفعة: المخطط والمسلَّم والعميل، والمنتظر |
+
+الأصناف: `track_batches` (يلزم `batch` في بند المسار) و`min_shelf_days`. عند التخطيط يأخذ البند تاريخ صلاحية الدفعة، ويُرفض المنتهي قبل يوم المسار والأقصر من الحد (400) والمستدعى (409). `GET /distribution/exceptions` يضيف `batches_expiring` (7 أيام) و`recalled_loaded`.
 
 ## قطاع الشحن والنقل البري freight@1 (القطاع 2)
 
@@ -790,3 +931,26 @@ owner (كل شيء)، admin، dispatcher، accountant، branch_supervisor، driv
 
 رموز الرفض: `litres_required`، `over_capacity`، `more_than_loaded`، `receiver_required`.
 
+
+
+## الجلسات والأجهزة (Phase 1)
+
+| الطلب | الوصف |
+|---|---|
+| `GET /v1/auth/sessions` | أجهزة المستخدم في الشركة الحالية: `id` (عائلة الجلسة)، `started_at`، `last_active_at`، `user_agent`، `ip`، `current` |
+| `DELETE /v1/auth/sessions/:id` | إنهاء جهاز من أجهزة المستخدم نفسه (204، أو 404 لغير ذلك). الـ access token لذلك الجهاز يُرفض في طلبه التالي |
+| `POST /v1/auth/sessions/end-others` | إنهاء كل الأجهزة الأخرى في الشركة → `{ ended }` |
+| `POST /v1/auth/password/change` | يُنهي الأجهزة الأخرى في كل الشركات ويبقي الحالي |
+| `POST /v1/auth/password/reset` | يُنهي كل الأجهزة |
+
+الـ access token يحمل `sid` (عائلة الجلسة). التدوير (`/refresh`) يبقي العائلة نفسها.
+
+## حدود الطلبات
+
+مسارات `login`, `register`, `otp/request`, `otp/verify`, `password/forgot`, `password/reset`, `refresh`, `token` محدودة لكل IP ولكل حساب. التجاوز → `429` مع `Retry-After`.
+الضبط: `RATE_LIMIT_<RULE>="<count>/<seconds>"` أو `off` (القواعد في `apps/api/src/common/rate-limit.ts`). `RATE_LIMIT_DISABLED=1` لاختبارات المتصفح فقط.
+
+## سجل التدقيق
+
+`GET /v1/audit-log?action=&target_type=&target_id=&actor_id=&from=&to=&limit=&before=` (صلاحية `members:read`).
+`action` مطابقة تامة أو بادئة تنتهي بنقطة (`invoice.`). `limit` من 1 إلى 500 (افتراضيًا 200). الرد `{ data, next_cursor }`؛ أرسل `next_cursor` كـ `before` للصفحة التالية.

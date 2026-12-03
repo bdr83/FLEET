@@ -5,6 +5,8 @@ export interface TenantContext {
   tenantId: string;
   /** Legal entities the caller may see. Empty = all entities of the tenant. */
   entityIds: string[];
+  /** Branches the caller may see (RLS branch_scope). Empty or absent = all branches. */
+  branchIds?: string[];
 }
 
 /**
@@ -30,6 +32,9 @@ export class DbService implements OnModuleDestroy {
       await client.query("SELECT set_config('app.tenant_id', $1, true)", [ctx.tenantId]);
       await client.query("SELECT set_config('app.entity_ids', $1, true)", [
         ctx.entityIds.length ? `{${ctx.entityIds.join(',')}}` : '',
+      ]);
+      await client.query("SELECT set_config('app.branch_ids', $1, true)", [
+        ctx.branchIds?.length ? `{${ctx.branchIds.join(',')}}` : '',
       ]);
       const result = await fn(client);
       await client.query('COMMIT');

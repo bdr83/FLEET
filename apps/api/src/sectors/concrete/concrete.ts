@@ -123,3 +123,16 @@ export function m3(val: unknown, field: string, { max = 5000, required = false, 
   }
   return n;
 }
+
+/**
+ * Who vouched for the constants. Until an expert approves them (sector 20 needs a concrete technologist), they are working
+ * guesses: 'defaults_unverified' (built-in values) or 'unverified' (edited by the company, not reviewed).
+ */
+export async function approvalOf(c: PoolClient, legalEntityId: string) {
+  const r = (await c.query(
+    `SELECT s.approved_at, s.expert_name, u.display_name AS approved_by_name, s.proposal_id FROM ops.concrete_settings s
+       LEFT JOIN org.app_user u ON u.id = s.approved_by WHERE s.legal_entity_id = $1`, [legalEntityId])).rows[0];
+  if (!r) return { status: 'defaults_unverified' as const };
+  if (!r.approved_at) return { status: 'unverified' as const };
+  return { status: 'approved' as const, approved_at: r.approved_at, expert_name: r.expert_name, approved_by_name: r.approved_by_name, proposal_id: r.proposal_id };
+}
