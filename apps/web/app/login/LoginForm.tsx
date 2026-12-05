@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError, session } from '@/lib/api';
 import { ROLE } from '@/lib/format';
 import { PackPicker } from '@/components/pack-picker';
+import { LangSwitch } from '@/components/translator';
 import { ErrorBox, useAction } from '@/components/ui';
 
 interface Membership { tenant_id: string; tenant_name: string; tenant_status: string; role_code: string }
@@ -83,7 +84,7 @@ export function LoginForm({ phoneEnabled }: { phoneEnabled: boolean }) {
   return (
     <div className="login">
       <div className="card stack">
-        <h1>إدارة الأساطيل</h1>
+        <div className="row spread"><h1>إدارة الأساطيل</h1><LangSwitch /></div>
         <ErrorBox error={error} />
         {step === 'email' && (
           <form className="form" onSubmit={login}>
