@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'material.dart';
 import '../core/api.dart';
 import '../core/config.dart';
+import '../core/i18n.dart';
 import 'theme.dart';
 
 /// Email + password (or phone → SMS code) → (company, if the account works for several).
@@ -49,7 +50,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Icon(Icons.local_shipping_outlined, size: 56, color: brand),
                 const SizedBox(height: 12),
                 Text('تطبيق السائق', style: t.headlineSmall, textAlign: TextAlign.center),
-                const SizedBox(height: 32),
+                Center(child: TextButton(key: const Key('lang'), onPressed: () => AppScope.of(context).setLang(Lang.en ? 'ar' : 'en'),
+                    child: Text(Lang.en ? 'العربية' : 'English', textDirection: TextDirection.ltr))),
+                const SizedBox(height: 20),
                 if (_error != null) ...[
                   Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   const SizedBox(height: 12),

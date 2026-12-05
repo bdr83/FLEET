@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'material.dart';
+import '../core/i18n.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import 'inspection.dart';
@@ -21,8 +22,12 @@ class HomeScreen extends StatelessWidget {
           PopupMenuButton<String>(
             onSelected: (v) async {
               if (v == 'out') await s.signOut();
+              if (v == 'lang') await s.setLang(Lang.en ? 'ar' : 'en');
             },
-            itemBuilder: (_) => const [PopupMenuItem(value: 'out', child: Text('تسجيل الخروج'))],
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'lang', key: const Key('lang'), child: Text(Lang.en ? 'العربية' : 'English', textDirection: TextDirection.ltr)),
+              const PopupMenuItem(value: 'out', child: Text('تسجيل الخروج')),
+            ],
           ),
         ],
       ),
@@ -65,7 +70,7 @@ class _SyncIcon extends StatelessWidget {
   final Future<void> Function() onTap;
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: pending == 0 ? 'كل شيء مُرسل' : '$pending بانتظار الإرسال',
+        tooltip: tr(pending == 0 ? 'كل شيء مُرسل' : '$pending بانتظار الإرسال'),
         onPressed: onTap,
         icon: Badge(
           isLabelVisible: pending > 0,

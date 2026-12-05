@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'material.dart';
 import '../core/app_state.dart';
 
 const brand = Color(0xFF0E7490);

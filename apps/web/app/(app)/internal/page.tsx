@@ -4,13 +4,14 @@ import { api } from '@/lib/api';
 import { ASSET_TYPE, dt, fuelLine, km, money, ROLE, time, todayKw, VEHICLE_STATE, VR_STATUS } from '@/lib/format';
 import { can, useMe } from '@/components/me';
 import { Badge, clean, Empty, ErrorBox, Kpi, Modal, Tabs, Tone, useAction, useAssets, useForm, useLoad } from '@/components/ui';
+import { ChargebackView, KeysView } from '@/components/keys';
 import { CancelButton, DecideForm, period, RequestFacts, typeLabel, VReq } from '@/components/internal';
 
 interface Booking { asset_id: string; from: string; to: string; sector_pack: string; task_status: string; ref: string; request_id: string | null; status: string | null; department_name: string | null; requester_name: string | null; driver_name: string | null }
 interface Vehicle { id: string; plate_no: string | null; asset_type: string; status: string; odometer_km: number | null; state: string; bookings: Booking[] }
 interface Board { date: string; vehicles: Vehicle[]; counts: Record<string, number>; pending: number; to_allocate: number }
-interface Dept { id: string; legal_entity_id: string; name: string; cost_center: string | null; manager_user_id: string | null; manager_name: string | null; manager_phone: string | null; active: boolean; members: number }
-type Tab = 'board' | 'requests' | 'exceptions' | 'who' | 'costs' | 'departments' | 'settings';
+interface Dept { id: string; legal_entity_id: string; name: string; cost_center: string | null; manager_user_id: string | null; manager_name: string | null; manager_phone: string | null; active: boolean; members: number; monthly_budget: string | null }
+type Tab = 'board' | 'requests' | 'exceptions' | 'who' | 'keys' | 'costs' | 'chargeback' | 'departments' | 'settings';
 
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const fuelOptions = Array.from({ length: 9 }, (_, i) => i);
@@ -33,12 +34,14 @@ export default function InternalPage() {
           <button className="small" onClick={() => setDate(addDays(date, 1))} aria-label="اليوم التالي">‹</button>
         </div>}
       </div>
-      <Tabs tabs={[['board', 'المركبات اليوم'], ['requests', 'الطلبات'], ['exceptions', 'الاستثناءات'], ['who', 'من كان يقود؟'], ['costs', 'التكلفة على الإدارات'], ['departments', 'الإدارات'], ['settings', 'الإعدادات']]} value={tab} onChange={setTab} />
+      <Tabs tabs={[['board', 'المركبات اليوم'], ['requests', 'الطلبات'], ['exceptions', 'الاستثناءات'], ['who', 'من كان يقود؟'], ['keys', 'المفاتيح'], ['costs', 'التكلفة على الإدارات'], ['chargeback', 'كشف التحميل الشهري'], ['departments', 'الإدارات'], ['settings', 'الإعدادات']]} value={tab} onChange={setTab} />
       {tab === 'board' && <BoardView board={board.data} error={board.error} onOpen={setOpen} />}
       {tab === 'requests' && <RequestsView key={stamp} onOpen={setOpen} />}
       {tab === 'exceptions' && <ExceptionsView key={stamp} onOpen={setOpen} />}
       {tab === 'who' && <WhoView onOpen={setOpen} />}
       {tab === 'costs' && <CostsView />}
+      {tab === 'keys' && <KeysView />}
+      {tab === 'chargeback' && <ChargebackView />}
       {tab === 'departments' && <DepartmentsView />}
       {tab === 'settings' && <SettingsView />}
       {open && <RequestModal id={open} onClose={() => setOpen(null)} onChange={changed} />}
@@ -183,7 +186,8 @@ function OdometerForm({ r, kind, onDone }: { r: VReq; kind: 'handover' | 'return
   );
 }
 
-interface Ex { to_allocate: VReq[]; not_picked: VReq[]; overdue: VReq[]; waiting: VReq[]; after_hours: VReq[] }
+interface KeyLate { id: string; label: string; plate_no: string | null; holder_name: string | null; issued_at: string; due_back_at: string }
+interface Ex { to_allocate: VReq[]; not_picked: VReq[]; overdue: VReq[]; waiting: VReq[]; after_hours: VReq[]; keys_overdue?: KeyLate[] }
 function ExceptionsView({ onOpen }: { onOpen: (id: string) => void }) {
   const ex = useLoad(() => api<Ex>('/internal/exceptions'));
   const d = ex.data;
@@ -213,6 +217,15 @@ function ExceptionsView({ onOpen }: { onOpen: (id: string) => void }) {
       {table('مخصصة ولم تُستلم', d.not_picked, 'مضى موعد البداية ولم يُسجّل الاستلام: ألغِ الطلب لتحرير المركبة إن لم يعد مطلوبًا.')}
       {table('تنتظر قرار مدير الإدارة', d.waiting, 'أكثر من 4 ساعات، أو المشوار خلال 24 ساعة. المكتب يستطيع القرار أيضًا.')}
       {table('خارج ساعات العمل', d.after_hours, 'مشاوير خلال 7 أيام تبدأ أو تنتهي خارج ساعات العمل، أو تمتد لأكثر من يوم.')}
+      <section className="card">
+        <h2>مفاتيح تأخر إرجاعها</h2>
+        <p className="muted">مفاتيح مُسلّمة مضى موعد إرجاعها. سجّل الإرجاع من تبويب «المفاتيح».</p>
+        {!d.keys_overdue?.length ? <Empty>لا يوجد</Empty> : (
+          <div className="tbl-wrap"><table data-testid="keys-overdue"><thead><tr><th>المفتاح</th><th>المركبة</th><th>مع</th><th>سُلّم</th><th>موعد الإرجاع</th></tr></thead>
+            <tbody>{d.keys_overdue.map((k) => <tr key={k.id}><td>{k.label}</td><td className="num">{k.plate_no ?? '—'}</td><td>{k.holder_name ?? '—'}</td>
+              <td className="num">{dt(k.issued_at)}</td><td className="num">{dt(k.due_back_at)}</td></tr>)}</tbody></table></div>
+        )}
+      </section>
     </div>
   );
 }
@@ -276,6 +289,17 @@ function CostsView() {
   );
 }
 
+function BudgetCell({ dep, onSave }: { dep: Dept; onSave: (v: string) => void }) {
+  const [v, setV] = useState(dep.monthly_budget ?? '');
+  const changed = v !== (dep.monthly_budget ?? '');
+  return (
+    <span className="row" style={{ gap: 4 }}>
+      <input value={v} onChange={(e) => setV(e.target.value)} className="num" inputMode="decimal" style={{ width: 110 }} aria-label={`ميزانية ${dep.name}`} placeholder="—" />
+      {changed && <button type="button" onClick={() => onSave(v.trim())}>حفظ</button>}
+    </span>
+  );
+}
+
 interface Member { id: string; user_id: string; display_name: string | null; phone: string; role: string; department_id: string | null }
 function DepartmentsView() {
   const me = useMe();
@@ -283,9 +307,10 @@ function DepartmentsView() {
   const members = useLoad(() => (can(me, 'members:read') || can(me, 'members:write') ? api<{ data: Member[] }>('/members').then((r) => r.data) : Promise.resolve([] as Member[])));
   const act = useAction();
   const writer = can(me, 'org:write');
-  const { f, bind, setF } = useForm({ name: '', cost_center: '', manager_user_id: '' });
+  const { f, bind, setF } = useForm({ name: '', cost_center: '', manager_user_id: '', monthly_budget: '' });
   const memberName = (m: Member) => m.display_name ?? m.phone;
   const setManager = (dep: Dept, user: string) => act.run(async () => { await api(`/internal/departments/${dep.id}`, { method: 'PATCH', body: { manager_user_id: user || null } }); await d.reload(); });
+  const setBudget = (dep: Dept, v: string) => act.run(async () => { await api(`/internal/departments/${dep.id}`, { method: 'PATCH', body: { monthly_budget: v === '' ? null : v } }); await d.reload(); });
   const setDept = (m: Member, dep: string) => act.run(async () => { await api(`/members/${m.id}`, { method: 'PATCH', body: { department_id: dep || null } }); await members.reload(); await d.reload(); });
   const depts = d.data?.data ?? [];
   return (
@@ -295,9 +320,10 @@ function DepartmentsView() {
         <ErrorBox error={d.error ?? act.error} />
         {depts.length === 0 ? <Empty>لا توجد إدارات بعد</Empty> : (
           <div className="tbl-wrap"><table data-testid="departments">
-            <thead><tr><th>الإدارة</th><th>مركز التكلفة</th><th>المدير (يوافق على الطلبات)</th><th>الموظفون</th></tr></thead>
+            <thead><tr><th>الإدارة</th><th>مركز التكلفة</th><th>الميزانية الشهرية</th><th>المدير (يوافق على الطلبات)</th><th>الموظفون</th></tr></thead>
             <tbody>{depts.map((x) => (
               <tr key={x.id}><td>{x.name}{!x.active && <> <Badge>موقوفة</Badge></>}</td><td className="num">{x.cost_center ?? '—'}</td>
+                <td className="num">{writer ? <BudgetCell dep={x} onSave={(v) => setBudget(x, v)} /> : x.monthly_budget ? money(x.monthly_budget) : '—'}</td>
                 <td>{writer && members.data?.length ? (
                   <select value={x.manager_user_id ?? ''} onChange={(e) => void setManager(x, e.target.value)} aria-label={`مدير ${x.name}`}>
                     <option value="">بلا مدير (يقرر المكتب)</option>{members.data.map((m) => <option key={m.user_id} value={m.user_id}>{memberName(m)}</option>)}
@@ -307,10 +333,11 @@ function DepartmentsView() {
           </table></div>
         )}
         {writer && (
-          <form className="form" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await api('/internal/departments', { method: 'POST', body: { legal_entity_id: me.legal_entities[0]?.id, name: f.name, ...clean({ cost_center: f.cost_center, manager_user_id: f.manager_user_id }) } }); setF({ name: '', cost_center: '', manager_user_id: '' }); await d.reload(); }); }}>
+          <form className="form" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await api('/internal/departments', { method: 'POST', body: { legal_entity_id: me.legal_entities[0]?.id, name: f.name, ...clean({ cost_center: f.cost_center, manager_user_id: f.manager_user_id, monthly_budget: f.monthly_budget }) } }); setF({ name: '', cost_center: '', manager_user_id: '', monthly_budget: '' }); await d.reload(); }); }}>
             <div className="form-2">
               <label className="field">اسم الإدارة<input {...bind('name')} required maxLength={120} /></label>
               <label className="field">مركز التكلفة<input {...bind('cost_center')} className="num" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,29}" placeholder="CC-100" /></label>
+              <label className="field">الميزانية الشهرية (د.ك)<input {...bind('monthly_budget')} className="num" inputMode="decimal" pattern="\d{1,9}(\.\d{1,3})?" placeholder="اختياري" /></label>
               <label className="field">المدير<select {...bind('manager_user_id')}><option value="">—</option>{members.data?.map((m) => <option key={m.user_id} value={m.user_id}>{memberName(m)}</option>)}</select></label>
             </div>
             <div className="row"><button className="primary" disabled={act.busy}>إضافة إدارة</button></div>

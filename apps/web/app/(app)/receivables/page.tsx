@@ -6,8 +6,9 @@ import { api } from '@/lib/api';
 import { day, money, PAY_METHOD, todayKw } from '@/lib/format';
 import { can, useMe } from '@/components/me';
 import { Badge, clean, Empty, ErrorBox, Modal, Tabs, useAction, useForm, useLoad } from '@/components/ui';
+import { SettlementsView } from '@/components/settlements';
 
-type Tab = 'aging' | 'payments' | 'statement' | 'cod' | 'trial';
+type Tab = 'aging' | 'payments' | 'statement' | 'cod' | 'settlements' | 'trial';
 
 function Receivables() {
   const params = useSearchParams();
@@ -17,11 +18,12 @@ function Receivables() {
   return (
     <div className="page stack">
       <div className="page-head"><h1>الذمم والتحصيل</h1></div>
-      <Tabs<Tab> tabs={[['aging', 'أعمار الذمم'], ['payments', 'الدفعات'], ['statement', 'كشف حساب'], ['cod', 'التحصيل عند الاستلام'], ['trial', 'ميزان المراجعة']]} value={tab} onChange={setTab} />
+      <Tabs<Tab> tabs={[['aging', 'أعمار الذمم'], ['payments', 'الدفعات'], ['statement', 'كشف حساب'], ['cod', 'التحصيل عند الاستلام'], ['settlements', 'كشوف التجّار'], ['trial', 'ميزان المراجعة']]} value={tab} onChange={setTab} />
       {tab === 'aging' && <Aging />}
       {tab === 'payments' && <Payments payFor={params.get('pay')} invoiceId={params.get('invoice')} />}
       {tab === 'statement' && <Statement initial={params.get('customer') ?? ''} />}
       {tab === 'cod' && <Cod />}
+      {tab === 'settlements' && <SettlementsView />}
       {tab === 'trial' && <Trial />}
     </div>
   );

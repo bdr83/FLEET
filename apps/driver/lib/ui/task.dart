@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'material.dart';
+import '../core/i18n.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/models.dart';
 import 'deliver.dart';
@@ -331,7 +332,7 @@ class TaskScreen extends StatelessWidget {
             title: Text(t.siteContact ?? (t.isStaffing ? 'المسؤول لدى العميل' : 'مهندس الموقع')),
             subtitle: t.sitePhone == null ? null : Ltr(t.sitePhone!),
             trailing: t.sitePhone == null ? null : IconButton.filledTonal(
-              tooltip: 'اتصال', icon: const Icon(Icons.call), onPressed: () => launchUrl(Uri.parse('tel:${t.sitePhone}'))),
+              tooltip: tr('اتصال'), icon: const Icon(Icons.call), onPressed: () => launchUrl(Uri.parse('tel:${t.sitePhone}'))),
           )),
         if (t.isInternal && t.requester != null)
           Card(child: ListTile(
@@ -339,7 +340,7 @@ class TaskScreen extends StatelessWidget {
             title: Text(t.requester!),
             subtitle: t.requesterPhone == null ? null : Ltr(t.requesterPhone!),
             trailing: t.requesterPhone == null ? null : IconButton.filledTonal(
-              tooltip: 'اتصال', icon: const Icon(Icons.call), onPressed: () => launchUrl(Uri.parse('tel:${t.requesterPhone}'))),
+              tooltip: tr('اتصال'), icon: const Icon(Icons.call), onPressed: () => launchUrl(Uri.parse('tel:${t.requesterPhone}'))),
           )),
         if (t.parcelLine != null)
           Card(key: const Key('parcel-card'), child: ListTile(leading: const Icon(Icons.inventory_2_outlined), title: Ltr(t.awb!),
@@ -350,7 +351,7 @@ class TaskScreen extends StatelessWidget {
             title: Text(t.recipientName ?? 'المستلم'),
             subtitle: t.recipientPhone == null ? null : Ltr(t.recipientPhone!),
             trailing: t.recipientPhone == null ? null : IconButton.filledTonal(
-              tooltip: 'اتصال', icon: const Icon(Icons.call), onPressed: () => launchUrl(Uri.parse('tel:${t.recipientPhone}'))),
+              tooltip: tr('اتصال'), icon: const Icon(Icons.call), onPressed: () => launchUrl(Uri.parse('tel:${t.recipientPhone}'))),
           )),
         if (t.codFils > 0) ...[
           const SizedBox(height: 12),

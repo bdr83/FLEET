@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'material.dart';
 import '../core/api.dart';
 import '../core/models.dart';
 import 'theme.dart';
