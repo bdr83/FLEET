@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { api } from '@/lib/api';
-import { ConcreteSite, dt, m3, MIXER_STATE, POUR_STATE, siteLine, STAGE, TASK_STATUS, time, todayKw } from '@/lib/format';
+import { ConcreteSite, day, dt, m3, MIXER_STATE, POUR_STATE, siteLine, STAGE, TASK_STATUS, time, todayKw } from '@/lib/format';
 import { can, useMe } from '@/components/me';
 import { Badge, clean, Empty, ErrorBox, Kpi, Modal, Tabs, Tone, useAction, useForm, useLoad } from '@/components/ui';
 
@@ -373,42 +373,139 @@ function WaitingView() {
 }
 
 interface Settings { truck_capacity_m3: number; max_age_minutes: number; age_warn_minutes: number; free_wait_minutes: number; lead_minutes: number; cycle_minutes: number }
+interface Approval { status: 'defaults_unverified' | 'unverified' | 'approved'; approved_at?: string; expert_name?: string; approved_by_name?: string | null; proposal_id?: string }
+const SETTING_LABEL: Record<keyof Settings, string> = {
+  truck_capacity_m3: 'حمولة الخلاطة (م³)', max_age_minutes: 'أقصى عمر للخرسانة (دقيقة)', age_warn_minutes: 'تنبيه العمر عند (دقيقة)',
+  free_wait_minutes: 'انتظار مجاني بالموقع (دقيقة)', lead_minutes: 'من التحميل حتى الوصول (دقيقة)', cycle_minutes: 'زمن الدورة الكاملة (دقيقة)',
+};
+const PROPOSAL_STATUS: Record<string, { label: string; tone: string }> = {
+  pending: { label: 'بانتظار الخبير', tone: 'warning' }, approved: { label: 'معتمد', tone: 'success' }, rejected: { label: 'مرفوض', tone: 'danger' }, withdrawn: { label: 'مسحوب', tone: 'muted' },
+};
+function ApprovalBadge({ a }: { a?: Approval }) {
+  if (!a) return null;
+  if (a.status === 'approved') return <div className="alert ok" data-testid="constants-approval">معتمدة من الخبير: <b>{a.expert_name}</b>{a.approved_at && <> بتاريخ <span className="num">{day(a.approved_at)}</span></>}. تتغير فقط عبر مقترح جديد يعتمده خبير.</div>;
+  return <div className="alert warn" data-testid="constants-approval">{a.status === 'defaults_unverified' ? 'قيم افتراضية غير موثّقة [تخمين].' : 'عدّلتها الشركة ولم يعتمدها خبير بعد.'} اقترح القيم أدناه ليعتمدها خبير خرسانة.</div>;
+}
+
 function SettingsView() {
   const me = useMe();
   const [le, setLe] = useState(me.legal_entities[0]?.id ?? '');
-  const s = useLoad(() => api<Settings>(`/concrete/settings?legal_entity_id=${le}`), [le]);
+  const s = useLoad(() => api<Settings & { approval: Approval }>(`/concrete/settings?legal_entity_id=${le}`), [le]);
   const act = useAction();
   const [saved, setSaved] = useState(false);
   const [f, setF] = useState<Settings | null>(null);
+  const [reason, setReason] = useState('');
+  const [proposed, setProposed] = useState(0);
   const cur = f ?? s.data;
   const writer = can(me, 'org:write');
+  const approved = s.data?.approval?.status === 'approved';
   if (!cur) return <ErrorBox error={s.error} />;
-  const num = (k: keyof Settings, label: string, min: number, max: number, step = 1) => (
-    <label className="field">{label}<input type="number" className="num" min={min} max={max} step={step} value={String(cur[k])} disabled={!writer}
+  const num = (k: keyof Settings, min: number, max: number, step = 1) => (
+    <label className="field">{SETTING_LABEL[k]}<input type="number" className="num" min={min} max={max} step={step} value={String(cur[k])} disabled={!writer}
       onChange={(e) => { setF({ ...cur, [k]: Number(e.target.value) }); setSaved(false); }} required /></label>
   );
+  const values = (x: Settings) => Object.fromEntries((Object.keys(SETTING_LABEL) as (keyof Settings)[]).map((k) => [k, x[k]]));
+  const propose = () => void act.run(async () => {
+    await api('/concrete/settings/proposals', { method: 'POST', body: { legal_entity_id: le, reason, ...values(cur) } });
+    setReason(''); setProposed((n) => n + 1);
+  });
   return (
-    <section className="card">
-      <form className="form" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { setF(await api<Settings>('/concrete/settings', { method: 'PUT', body: { legal_entity_id: le, ...cur } })); setSaved(true); }); }}>
-        {me.legal_entities.length > 1 && (
-          <label className="field">الشركة القانونية
-            <select value={le} onChange={(e) => { setLe(e.target.value); setF(null); }}>{me.legal_entities.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
-          </label>
-        )}
-        <ErrorBox error={act.error} />
-        {saved && <div className="alert ok">حُفظت الإعدادات</div>}
-        <div className="form-2">
-          {num('truck_capacity_m3', 'حمولة الخلاطة (م³)', 1, 20, 0.5)}
-          {num('max_age_minutes', 'أقصى عمر للخرسانة (دقيقة)', 15, 360)}
-          {num('age_warn_minutes', 'تنبيه العمر عند (دقيقة)', 5, 360)}
-          {num('free_wait_minutes', 'انتظار مجاني بالموقع (دقيقة)', 0, 240)}
-          {num('lead_minutes', 'من التحميل حتى الوصول (دقيقة)', 5, 240)}
-          {num('cycle_minutes', 'زمن الدورة الكاملة (دقيقة)', 20, 600)}
-        </div>
-        <p className="muted" style={{ margin: 0 }}>القيم الافتراضية تقديرية [تخمين] وتُضبط مع المصنع الشريك. حد العمر والانتظار المجاني يحددهما المصنع وعقد العميل [تحقق محلي].</p>
-        {writer && <div className="row"><button className="primary" disabled={act.busy}>حفظ</button></div>}
-      </form>
+    <div className="stack">
+      <section className="card">
+        <form className="form" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await api<Settings>('/concrete/settings', { method: 'PUT', body: { legal_entity_id: le, ...values(cur) } }); setF(null); await s.reload(); setSaved(true); }); }}>
+          {me.legal_entities.length > 1 && (
+            <label className="field">الشركة القانونية
+              <select value={le} onChange={(e) => { setLe(e.target.value); setF(null); }}>{me.legal_entities.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+            </label>
+          )}
+          <ApprovalBadge a={s.data?.approval} />
+          <ErrorBox error={act.error} />
+          {saved && <div className="alert ok">حُفظت الإعدادات</div>}
+          <div className="form-2">
+            {num('truck_capacity_m3', 1, 20, 0.5)}
+            {num('max_age_minutes', 15, 360)}
+            {num('age_warn_minutes', 5, 360)}
+            {num('free_wait_minutes', 0, 240)}
+            {num('lead_minutes', 5, 240)}
+            {num('cycle_minutes', 20, 600)}
+          </div>
+          <p className="muted" style={{ margin: 0 }}>المنصة لا تحدد هذه القيم: حد العمر والانتظار المجاني يحددهما المصنع وعقد العميل، ويعتمدها خبير خرسانة باسمه.</p>
+          {writer && (
+            <div className="stack">
+              {!approved && <div className="row"><button className="primary" disabled={act.busy}>حفظ مباشرة (غير معتمد)</button></div>}
+              <label className="field">سبب المقترح<input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} placeholder="مثال: حرارة الصيف: تقليل العمر المسموح" aria-label="سبب المقترح" /></label>
+              <div className="row"><button type="button" disabled={act.busy || !reason.trim()} onClick={propose}>إرسال القيم أعلاه للخبير للاعتماد</button></div>
+            </div>
+          )}
+        </form>
+      </section>
+      <ProposalsCard le={le} refresh={proposed} onDecided={() => { setF(null); void s.reload(); }} />
+    </div>
+  );
+}
+
+interface Proposal {
+  id: string; status: string; reason: string; proposed_by_name: string | null; proposed_at: string; decided_by_name: string | null; decided_at: string | null;
+  expert_name: string | null; decision_note: string | null; proposed: Settings; previous: Settings; changes?: { key: keyof Settings; from: number; to: number }[];
+}
+/** What a proposal changes (the list endpoint sends the full sets, not the diff). */
+const changesOf = (p: Proposal) => p.changes ?? (Object.keys(SETTING_LABEL) as (keyof Settings)[])
+  .filter((k) => Number(p.previous?.[k]) !== Number(p.proposed?.[k])).map((k) => ({ key: k, from: p.previous[k], to: p.proposed[k] }));
+function ProposalsCard({ le, refresh, onDecided }: { le: string; refresh: number; onDecided: () => void }) {
+  const me = useMe();
+  const list = useLoad(() => api<{ data: Proposal[] }>(`/concrete/settings/proposals?legal_entity_id=${le}`).then((r) => r.data), [le, refresh]);
+  const [open, setOpen] = useState<Proposal | null>(null);
+  const rows = list.data ?? [];
+  return (
+    <section className="card stack">
+      <h2>مقترحات الثوابت</h2>
+      <ErrorBox error={list.error} />
+      {list.data && (rows.length === 0 ? <Empty>لا توجد مقترحات</Empty> : (
+        <div className="tbl-wrap"><table data-testid="constants-proposals">
+          <thead><tr><th>التاريخ</th><th>المقترِح</th><th>السبب</th><th>التغييرات</th><th>الحالة</th></tr></thead>
+          <tbody>{rows.map((p) => (
+            <tr key={p.id} style={{ cursor: 'pointer' }} onClick={() => setOpen(p)}><td className="num">{dt(p.proposed_at)}</td><td>{p.proposed_by_name ?? '—'}</td><td>{p.reason}</td>
+              <td>{changesOf(p).length ? changesOf(p).map((c) => `${SETTING_LABEL[c.key] ?? c.key}: ${c.from} ← ${c.to}`).join('، ') : 'اعتماد القيم كما هي'}</td>
+              <td><Tone map={PROPOSAL_STATUS} value={p.status} /></td></tr>
+          ))}</tbody>
+        </table></div>
+      ))}
+      <p className="muted" style={{ margin: 0 }}>يعتمد المقترحَ شخصٌ غير مقدّمه، يحمل صلاحية اعتماد الثوابت (دور «خبير»)، ويكتب اسم الخبير المعتمد.</p>
+      {open && <ProposalModal p={open} canDecide={can(me, 'constants:approve')} canWithdraw={can(me, 'org:write')} onClose={() => setOpen(null)}
+        onDone={async () => { setOpen(null); await list.reload(); onDecided(); }} />}
     </section>
+  );
+}
+
+function ProposalModal({ p, canDecide, canWithdraw, onClose, onDone }: { p: Proposal; canDecide: boolean; canWithdraw: boolean; onClose: () => void; onDone: () => void }) {
+  const act = useAction();
+  const [expert, setExpert] = useState('');
+  const [note, setNote] = useState('');
+  const go = (path: string, body: Record<string, unknown>) => void act.run(async () => { await api(`/concrete/settings/proposals/${p.id}/${path}`, { method: 'POST', body }); onDone(); });
+  return (
+    <Modal title="مقترح الثوابت" onClose={onClose}>
+      <div className="stack">
+        <ErrorBox error={act.error} />
+        <div className="row"><Tone map={PROPOSAL_STATUS} value={p.status} /><span>من {p.proposed_by_name ?? '—'} • <span className="num">{dt(p.proposed_at)}</span></span></div>
+        <p style={{ margin: 0 }}>{p.reason}</p>
+        {changesOf(p).length === 0 ? <p className="muted">بلا تغيير: اعتماد القيم الحالية كما هي.</p> : (
+          <div className="tbl-wrap"><table><thead><tr><th>الثابت</th><th>الحالي</th><th>المقترح</th></tr></thead>
+            <tbody>{changesOf(p).map((c) => <tr key={c.key}><td>{SETTING_LABEL[c.key] ?? c.key}</td><td className="num">{c.from}</td><td className="num"><b>{c.to}</b></td></tr>)}</tbody></table></div>
+        )}
+        {p.status !== 'pending' && <p className="muted" style={{ margin: 0 }}>{p.expert_name && <>الخبير: <b>{p.expert_name}</b>. </>}{p.decided_by_name && <>بواسطة {p.decided_by_name}. </>}{p.decision_note}</p>}
+        {p.status === 'pending' && canDecide && (
+          <div className="stack">
+            <label className="field">اسم الخبير المعتمد وصفته<input value={expert} onChange={(e) => setExpert(e.target.value)} maxLength={120} placeholder="م. فلان — تقني خرسانة معتمد" /></label>
+            <label className="field">ملاحظة (مطلوبة عند الرفض)<input value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} /></label>
+            <div className="row">
+              <button className="primary" disabled={act.busy || !expert.trim()} onClick={() => go('approve', clean({ expert_name: expert.trim(), note: note.trim() }))}>اعتماد</button>
+              <button className="danger" disabled={act.busy || !note.trim()} onClick={() => go('reject', { note: note.trim() })}>رفض</button>
+            </div>
+          </div>
+        )}
+        {p.status === 'pending' && canWithdraw && <div className="row"><button disabled={act.busy} onClick={() => go('withdraw', {})}>سحب المقترح</button></div>}
+      </div>
+    </Modal>
   );
 }
 

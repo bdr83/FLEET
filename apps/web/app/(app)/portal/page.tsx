@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { day, dt, hours, PACKS, packLabel, REQUEST_STATE, siteLine, ConcreteSite, taskSummary, time, todayKw, workDaysLine } from '@/lib/format';
 import { Badge, Empty, ErrorBox, Modal, StatusBadge, Tone, useAction, useForm, useLoad } from '@/components/ui';
+import { PortalSettlements } from '@/components/settlements';
 
 interface PortalTask { id: string; ref: string | null; status: string; sector_pack: string; window_from: string | null; window_to: string | null; attributes: Record<string, unknown>; driver_name: string | null; plate_no: string | null }
 interface PortalMe { name: string; sites: { id: string; name: string; address: string | null }[] }
@@ -35,6 +36,7 @@ export default function Portal() {
         </table></div>
       )}
       <StaffingSection />
+      <PortalSettlements />
       {creating && <NewRequest sites={me.data?.sites ?? []} onClose={() => setCreating(false)} onDone={() => { setCreating(false); void tasks.reload(); }} />}
     </div>
   );
