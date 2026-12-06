@@ -112,7 +112,7 @@ label.field > input, label.field > select, label.field > textarea { color: var(-
 .dl dt { color: var(--muted); font-size: 13px; }
 .dl dd { margin: 0; overflow-wrap: anywhere; }
 a.btn:hover { text-decoration: none; }
-dd.num, td.num, div.num { text-align: right; } /* LTR numbers still align to the RTL start edge */
+dd.num, td.num, div.num { text-align: start; } /* LTR numbers still align to the start edge of the page direction */
 
 /* live map */
 .map-grid { display: grid; grid-template-columns: 1fr 320px; gap: 16px; height: calc(100vh - 170px); min-height: 420px; }
@@ -193,3 +193,6 @@ button.link:hover { text-decoration: underline; }
 fieldset.weekdays { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; flex-wrap: wrap; gap: 12px; }
 fieldset.weekdays legend { padding: 0 4px; color: var(--muted); font-size: 13px; }
 .modal:has(.vehicle-profile) { width: min(860px, 100%); }
+
+/* English interface: hide the page until the translator has swapped the Arabic source text (components/translator.tsx). */
+html[lang=en]:not(.tr-ready) body { opacity: 0; }

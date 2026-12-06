@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { DIST_FAIL, dt, km, money, PRODUCT_UNIT, qtyText, ROUTE_STATUS, TASK_STATUS, TEMP_CLASS, time, todayKw } from '@/lib/format';
 import { can, hasPack, useMe } from '@/components/me';
+import { BatchesView, DaysLeft, type Batch } from '@/components/batches';
 import { Badge, clean, Empty, ErrorBox, Kpi, Modal, Tabs, Tone, useAction, useAssets, useForm, useLoad } from '@/components/ui';
 
-interface Item { sku: string; name: string; qty: number; price: string; expiry?: string }
+interface Item { sku: string; name: string; qty: number; price: string; expiry?: string; batch?: string }
 interface Stop {
   task_id: string; seq: number; name: string; payment: 'cash' | 'credit'; items: Item[]; delivered: Record<string, number> | null; returned: Record<string, number> | null;
   cash_due: string | null; cash_collected: string | null; received_by: string | null; closed_reason: string | null; done_at: string | null; status: string; address: string | null;
@@ -23,8 +24,8 @@ interface RouteDetail extends Omit<Route, 'stops'> {
   reconcile: { sku: string; name: string; loaded: number; delivered: number; returned: number; back: number }[]; variance: string | null;
   temps: { id: string; stop_task_id: string | null; reading_c: number; source: string; device_ref: string | null; in_range: boolean | null; recorded_at: string; note: string | null }[];
 }
-interface Product { id: string; legal_entity_id: string; sku: string; name: string; unit: string; price: string; active: boolean }
-type Tab = 'board' | 'exceptions' | 'report' | 'products';
+interface Product { id: string; legal_entity_id: string; sku: string; name: string; unit: string; price: string; active: boolean; track_batches: boolean; min_shelf_days: number | null }
+type Tab = 'board' | 'exceptions' | 'report' | 'products' | 'batches';
 
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const qtyLine = (q: Record<string, number> | null, items: Item[]) =>
@@ -51,7 +52,7 @@ export default function DistributionPage() {
           {can(me, 'tasks:assign') && <button className="primary" onClick={() => setPlanning(true)}>مسار جديد</button>}
         </div>
       </div>
-      <Tabs tabs={[['board', 'مسارات اليوم'], ['exceptions', 'الاستثناءات'], ['report', 'تقرير التوزيع'], ['products', 'الأصناف']]} value={tab} onChange={setTab} />
+      <Tabs tabs={[['board', 'مسارات اليوم'], ['exceptions', 'الاستثناءات'], ['report', 'تقرير التوزيع'], ['products', 'الأصناف'], ['batches', 'الدفعات والصلاحية']]} value={tab} onChange={setTab} />
       {tab === 'board' && (board.data ? <>
         <div className="grid g4">
           <Kpi label="مسارات" value={board.data.totals.routes} />
@@ -80,6 +81,7 @@ export default function DistributionPage() {
       {tab === 'exceptions' && <ExceptionsView onOpen={setOpen} />}
       {tab === 'report' && <ReportView />}
       {tab === 'products' && <ProductsView />}
+      {tab === 'batches' && <BatchesView />}
       {planning && <PlanRoute date={date} onClose={() => setPlanning(false)} onDone={(r) => { setPlanning(false); setDate(r.route_date); setOpen(r.id); void board.reload(); }} />}
       {open && <RouteModal id={open} onClose={() => setOpen(null)} onChange={() => void board.reload()} />}
     </div>
@@ -119,7 +121,7 @@ function RouteModal({ id, onClose, onChange }: { id: string; onClose: () => void
                 <tr key={s.task_id}>
                   <td className="num">{s.seq}</td>
                   <td>{s.name}<div className="muted">{s.payment === 'cash' ? 'نقدًا' : 'على الحساب'}{s.received_by && <> · استلم {s.received_by}</>}{(s.window_from || s.window_to) && <> · <span className="num">{time(s.window_from)}–{time(s.window_to)}</span></>}</div></td>
-                  <td>{s.items.map((i) => `${i.name} ${qtyText(i.qty)}${i.expiry ? ` (صلاحية ${i.expiry})` : ''}`).join('، ')}</td>
+                  <td>{s.items.map((i) => `${i.name} ${qtyText(i.qty)}${i.batch ? ` [دفعة ${i.batch}]` : ''}${i.expiry ? ` (صلاحية ${i.expiry})` : ''}`).join('، ')}</td>
                   <td>{qtyLine(s.delivered, s.items)}</td><td>{qtyLine(s.returned, s.items)}</td><td>{qtyLine(s.damaged, s.items)}</td>
                   <td className="num">{s.payment === 'cash' && s.done_at ? <>{Number(s.cash_collected).toFixed(3)} / {Number(s.cash_due).toFixed(3)}</> : '—'}</td>
                   <td><Tone map={TASK_STATUS} value={s.status} />{s.closed_reason && <div><Badge tone="danger">{DIST_FAIL[s.closed_reason] ?? s.closed_reason}</Badge></div>}</td>
@@ -159,8 +161,8 @@ function RouteModal({ id, onClose, onChange }: { id: string; onClose: () => void
   );
 }
 
-interface StopDraft { name: string; address: string; phone: string; payment: 'cash' | 'credit'; window_from: string; window_to: string; items: { sku: string; qty: string; expiry: string }[] }
-const emptyStop = (): StopDraft => ({ name: '', address: '', phone: '', payment: 'credit', window_from: '', window_to: '', items: [{ sku: '', qty: '', expiry: '' }] });
+interface StopDraft { name: string; address: string; phone: string; payment: 'cash' | 'credit'; window_from: string; window_to: string; items: { sku: string; qty: string; expiry: string; batch: string }[] }
+const emptyStop = (): StopDraft => ({ name: '', address: '', phone: '', payment: 'credit', window_from: '', window_to: '', items: [{ sku: '', qty: '', expiry: '', batch: '' }] });
 
 function TempsCard({ r, onDone }: { r: RouteDetail; onDone: (x: RouteDetail) => void }) {
   const me = useMe();
@@ -195,6 +197,7 @@ function PlanRoute({ date, onClose, onDone }: { date: string; onClose: () => voi
   const assets = useAssets();
   const workers = useLoad(() => api<{ data: { id: string; display_name: string; kind: string; status: string; legal_entity_id: string }[] }>('/workers?status=active').then((r) => r.data));
   const products = useLoad(() => api<{ data: Product[] }>('/distribution/products').then((r) => r.data.filter((p) => p.active)));
+  const batches = useLoad(() => api<{ data: Batch[] }>('/distribution/batches?status=active').then((r) => r.data));
   const act = useAction();
   const cold = hasPack(me, 'coldchain');
   const { f, bind } = useForm({ legal_entity_id: me.legal_entities[0]?.id ?? '', route_date: date, asset_id: '', driver_worker_id: '', start_time: '06:00', end_time: '18:00', notes: '', temp_class: 'ambient' });
@@ -202,12 +205,14 @@ function PlanRoute({ date, onClose, onDone }: { date: string; onClose: () => voi
   const setStop = (i: number, p: Partial<StopDraft>) => setStops(stops.map((s, j) => (j === i ? { ...s, ...p } : s)));
   const setItem = (i: number, k: number, p: Partial<StopDraft['items'][number]>) => setStop(i, { items: stops[i].items.map((x, j) => (j === k ? { ...x, ...p } : x)) });
   const prods = (products.data ?? []).filter((p) => p.legal_entity_id === f.legal_entity_id);
+  const prodOf = (sku: string) => prods.find((p) => p.sku === sku);
+  const batchesOf = (sku: string) => (batches.data ?? []).filter((b) => b.sku === sku && b.legal_entity_id === f.legal_entity_id && Number(b.days_left) >= (prodOf(sku)?.min_shelf_days ?? 0));
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     void act.run(async () => onDone(await api<RouteDetail>('/distribution/routes', { method: 'POST', body: {
       ...clean({ legal_entity_id: f.legal_entity_id, route_date: f.route_date, asset_id: f.asset_id, driver_worker_id: f.driver_worker_id, start_time: f.start_time, end_time: f.end_time, notes: f.notes, temp_class: f.temp_class }),
       stops: stops.map((s) => ({ name: s.name, payment: s.payment, ...clean({ address: s.address, phone: s.phone, window_from: s.window_from, window_to: s.window_to }),
-        items: s.items.filter((x) => x.sku && x.qty).map((x) => ({ sku: x.sku, qty: Number(x.qty), ...clean({ expiry: x.expiry }) })) })),
+        items: s.items.filter((x) => x.sku && x.qty).map((x) => ({ sku: x.sku, qty: Number(x.qty), ...clean(x.batch ? { batch: x.batch } : { expiry: x.expiry }) })) })),
     } })));
   };
   return (
@@ -235,22 +240,28 @@ function PlanRoute({ date, onClose, onDone }: { date: string; onClose: () => voi
             </div>
             {s.items.map((x, k) => (
               <div key={k} className="row">
-                <select value={x.sku} onChange={(e) => setItem(i, k, { sku: e.target.value })} aria-label={`صنف ${k + 1} للتوقف ${i + 1}`} required={k === 0}>
+                <select value={x.sku} onChange={(e) => setItem(i, k, { sku: e.target.value, batch: '' })} aria-label={`صنف ${k + 1} للتوقف ${i + 1}`} required={k === 0}>
                   <option value="">الصنف</option>{prods.map((p) => <option key={p.sku} value={p.sku}>{p.name} ({PRODUCT_UNIT[p.unit] ?? p.unit})</option>)}
                 </select>
                 <input value={x.qty} onChange={(e) => setItem(i, k, { qty: e.target.value })} className="num" inputMode="decimal" style={{ width: 100 }} placeholder="الكمية" aria-label={`كمية ${k + 1} للتوقف ${i + 1}`} required={k === 0} />
-                {cold && <input type="date" value={x.expiry} onChange={(e) => setItem(i, k, { expiry: e.target.value })} title="تاريخ الصلاحية" aria-label={`صلاحية ${k + 1} للتوقف ${i + 1}`} />}
+                {x.sku && (prodOf(x.sku)?.track_batches || batchesOf(x.sku).length > 0) && (
+                  <select value={x.batch} onChange={(e) => setItem(i, k, { batch: e.target.value })} required={!!prodOf(x.sku)?.track_batches} aria-label={`دفعة ${k + 1} للتوقف ${i + 1}`}>
+                    <option value="">{prodOf(x.sku)?.track_batches ? 'الدفعة' : 'بلا دفعة'}</option>
+                    {batchesOf(x.sku).map((b) => <option key={b.id} value={b.batch_no}>{b.batch_no} • صلاحية {b.expiry_date} ({b.days_left} يوم)</option>)}
+                  </select>
+                )}
+                {cold && !x.batch && <input type="date" value={x.expiry} onChange={(e) => setItem(i, k, { expiry: e.target.value })} title="تاريخ الصلاحية" aria-label={`صلاحية ${k + 1} للتوقف ${i + 1}`} />}
               </div>
             ))}
             <div className="row">
-              <button type="button" className="small" onClick={() => setStop(i, { items: [...s.items, { sku: '', qty: '', expiry: '' }] })}>+ صنف</button>
+              <button type="button" className="small" onClick={() => setStop(i, { items: [...s.items, { sku: '', qty: '', expiry: '', batch: '' }] })}>+ صنف</button>
               {stops.length > 1 && <button type="button" className="small danger" onClick={() => setStops(stops.filter((_, j) => j !== i))}>حذف التوقف</button>}
             </div>
           </fieldset>
         ))}
         <div className="row"><button type="button" onClick={() => setStops([...stops, emptyStop()])}>+ توقف</button></div>
         <label className="field">ملاحظات<input {...bind('notes')} maxLength={1000} /></label>
-        <p className="muted" style={{ margin: 0 }}>تُحجز المركبة والسائق لنافذة اليوم، ويرى السائق المسار وقائمة التحميل ثم التوقفات بالترتيب.</p>
+        <p className="muted" style={{ margin: 0 }}>الدفعات المعروضة سارية وفيها صلاحية تكفي الحد الأدنى للصنف. تُحجز المركبة والسائق لنافذة اليوم، ويرى السائق المسار وقائمة التحميل ثم التوقفات بالترتيب.</p>
         <div className="row"><button className="primary" disabled={act.busy}>حفظ المسار</button><button type="button" onClick={onClose}>رجوع</button></div>
       </form>
     </Modal>
@@ -258,7 +269,9 @@ function PlanRoute({ date, onClose, onDone }: { date: string; onClose: () => voi
 }
 
 interface ExStop extends Stop { route_id: string; route_ref: string; route_date: string; driver_name: string }
-interface Ex { not_loaded: Route[]; late: Route[]; unsettled: Route[]; variance: Route[]; short: ExStop[]; failed: ExStop[]; returns: ExStop[] }
+interface ExBatch { id: string; sku: string; name: string; batch_no: string; expiry_date: string; days_left: number }
+interface ExRecalled { route_id: string; route_ref: string; route_date: string; status: string; seq: number; name: string; sku: string; batch_no: string }
+interface Ex { not_loaded: Route[]; late: Route[]; unsettled: Route[]; variance: Route[]; short: ExStop[]; failed: ExStop[]; returns: ExStop[]; batches_expiring?: ExBatch[]; recalled_loaded?: ExRecalled[] }
 function ExceptionsView({ onOpen }: { onOpen: (id: string) => void }) {
   const ex = useLoad(() => api<Ex>('/distribution/exceptions'));
   const d = ex.data;
@@ -285,6 +298,12 @@ function ExceptionsView({ onOpen }: { onOpen: (id: string) => void }) {
         <Kpi label="توقفات تعذّرت" value={d.failed.length} tone={d.failed.length ? 'warning' : undefined} />
         <Kpi label="مرتجعات" value={d.returns.length} />
       </div>
+      {!!d.recalled_loaded?.length && (
+        <section className="card" data-testid="recalled-loaded"><h2>دفعات مسحوبة على مسارات لم تُسلَّم</h2><p className="muted">أوقف التسليم وأعد البضاعة للمستودع.</p>
+          <div className="tbl-wrap"><table><thead><tr><th>المسار</th><th>اليوم</th><th>الجهة</th><th>الصنف</th><th>الدفعة</th></tr></thead>
+            <tbody>{d.recalled_loaded.map((x) => <tr key={`${x.route_id}-${x.seq}-${x.sku}`}><td>{link(x.route_id, `${x.route_ref}-${x.seq}`)}</td><td className="num">{x.route_date}</td><td>{x.name}</td><td className="num">{x.sku}</td><td className="num">{x.batch_no}</td></tr>)}</tbody></table></div>
+        </section>
+      )}
       {stops('نقص في النقد عند التسليم', d.short, (s) => <span className="num">{Number(s.cash_collected).toFixed(3)} من {Number(s.cash_due).toFixed(3)}</span>, 'حصّل السائق أقل من قيمة المسلَّم لعميل نقدي.')}
       {routes('عهدة لم تُسوَّ', d.unsettled, 'عاد السائق منذ أكثر من ساعتين ولم يسلّم النقد.')}
       {routes('فرق عند التسوية', d.variance, 'المبلغ المسلَّم يختلف عن المحصّل.')}
@@ -292,6 +311,10 @@ function ExceptionsView({ onOpen }: { onOpen: (id: string) => void }) {
       {routes('تأخر العودة', d.late, 'انتهت نافذة المسار والسائق ما زال في الطريق.')}
       {stops('توقفات تعذّرت', d.failed, (s) => DIST_FAIL[s.closed_reason ?? ''] ?? s.closed_reason, 'أعد جدولتها في مسار قادم.')}
       {stops('مرتجعات من العملاء', d.returns, (s) => qtyLine(s.returned, s.items), 'تالف أو منتهٍ أو زائد: راجع المستودع.')}
+      <section className="card"><h2>دفعات تنتهي خلال 7 أيام</h2><p className="muted">وزّعها أولًا أو أخرجها من المخزون.</p>
+        {!d.batches_expiring?.length ? <Empty>لا يوجد</Empty> : <div className="tbl-wrap"><table data-testid="batches-expiring"><thead><tr><th>الصنف</th><th>الدفعة</th><th>الصلاحية</th><th>المتبقي</th></tr></thead>
+          <tbody>{d.batches_expiring.map((b) => <tr key={b.id}><td>{b.name} <span className="muted num">{b.sku}</span></td><td className="num">{b.batch_no}</td><td className="num">{b.expiry_date}</td><td><DaysLeft b={{ days_left: b.days_left, status: 'active' }} /></td></tr>)}</tbody></table></div>}
+      </section>
     </div>
   );
 }
@@ -330,27 +353,32 @@ function ProductsView() {
   const me = useMe();
   const list = useLoad(() => api<{ data: Product[] }>('/distribution/products').then((r) => r.data));
   const act = useAction();
-  const { f, bind, setF } = useForm({ sku: '', name: '', unit: 'piece', price: '' });
+  const { f, bind, setF } = useForm({ sku: '', name: '', unit: 'piece', price: '', track_batches: '', min_shelf_days: '' });
   const writer = can(me, 'tasks:write');
+  const patch = (p: Product, body: Record<string, unknown>) => void act.run(async () => { await api(`/distribution/products/${p.id}`, { method: 'PATCH', body }); await list.reload(); });
   return (
     <section className="card stack">
       <ErrorBox error={list.error ?? act.error} />
       {list.data && (list.data.length === 0 ? <Empty>لا توجد أصناف بعد</Empty> : (
         <div className="tbl-wrap"><table data-testid="products">
-          <thead><tr><th>الرمز</th><th>الصنف</th><th>الوحدة</th><th>السعر</th><th /></tr></thead>
+          <thead><tr><th>الرمز</th><th>الصنف</th><th>الوحدة</th><th>السعر</th><th>الدفعات</th><th>أقل صلاحية عند التحميل</th><th /></tr></thead>
           <tbody>{list.data.map((p) => (
             <tr key={p.id}><td className="num">{p.sku}</td><td>{p.name}{!p.active && <> <Badge>موقوف</Badge></>}</td><td>{PRODUCT_UNIT[p.unit] ?? p.unit}</td><td className="num">{money(p.price)}</td>
+              <td>{writer ? <label className="row" style={{ gap: 4 }}><input type="checkbox" checked={p.track_batches} onChange={(e) => patch(p, { track_batches: e.target.checked })} aria-label={`تتبع دفعات ${p.sku}`} />{p.track_batches ? 'متتبَّع' : '—'}</label> : p.track_batches ? 'متتبَّع' : '—'}</td>
+              <td className="num">{p.min_shelf_days != null ? `${p.min_shelf_days} يوم` : '—'}</td>
               <td>{writer && <button className="small" onClick={() => void act.run(async () => { await api(`/distribution/products/${p.id}`, { method: 'PATCH', body: { active: !p.active } }); await list.reload(); })}>{p.active ? 'إيقاف' : 'تفعيل'}</button>}</td></tr>
           ))}</tbody>
         </table></div>
       ))}
       {writer && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await api('/distribution/products', { method: 'POST', body: { legal_entity_id: me.legal_entities[0]?.id, sku: f.sku, name: f.name, unit: f.unit, price: f.price || '0' } }); setF({ sku: '', name: '', unit: 'piece', price: '' }); await list.reload(); }); }}>
+        <form className="form" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await api('/distribution/products', { method: 'POST', body: { legal_entity_id: me.legal_entities[0]?.id, sku: f.sku, name: f.name, unit: f.unit, price: f.price || '0', track_batches: f.track_batches === '1', ...(f.min_shelf_days ? { min_shelf_days: Number(f.min_shelf_days) } : {}) } }); setF({ sku: '', name: '', unit: 'piece', price: '', track_batches: '', min_shelf_days: '' }); await list.reload(); }); }}>
           <div className="form-2">
             <label className="field">الرمز<input {...bind('sku')} className="num" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,39}" placeholder="MLK-1L" /></label>
             <label className="field">الاسم<input {...bind('name')} required maxLength={120} /></label>
             <label className="field">الوحدة<select {...bind('unit')}>{Object.entries(PRODUCT_UNIT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
             <label className="field">السعر (د.ك)<input {...bind('price')} className="num" inputMode="decimal" pattern="\d{1,9}(\.\d{1,3})?" placeholder="0.350" /></label>
+            <label className="field">تتبع الدفعات<select {...bind('track_batches')}><option value="">لا</option><option value="1">نعم: لا يُحمَّل بلا رقم دفعة</option></select></label>
+            <label className="field">أقل صلاحية عند التحميل (أيام)<input {...bind('min_shelf_days')} className="num" inputMode="numeric" pattern="\d{1,4}" placeholder="اختياري" /></label>
           </div>
           <div className="row"><button className="primary" disabled={act.busy}>إضافة صنف</button></div>
         </form>

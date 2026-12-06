@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — batch 11 (English interface)
+- Web: an English / العربية switch in the header and on the login page. English pages are left to right. The choice is kept in the `fp_lang` cookie, so the server renders `<html lang dir>` correctly from the first byte.
+- Arabic stays the source text. English comes from one dictionary keyed by the Arabic (`apps/web/lib/i18n/en.json`, about 4,100 entries). `components/translator.tsx` applies it to text and placeholder, title and aria-label attributes as React renders. Form values, and anything marked `translate="no"`, are never translated, so data people typed stays as typed.
+- Driver app: a language switch on the login screen and in the menu, kept on the device. `lib/ui/material.dart` supplies a `Text` and an `InputDecoration` that translate at build time, so the existing literals (const ones included) are unchanged. The dictionary in `lib/core/i18n_en.dart` is shared with the web.
+- No API or database changes.
+
+## Unreleased — batch 10b (web screens for batch 10)
+- Receivables: "merchant statements" tab (list, new statement with a live preview, confirm, record transfer, void a draft). Portal: the merchant's confirmed statements.
+- In-house fleet: keys tab (register, issue for a trip or a named person, return, lost, found, retire, log), monthly charge-back tab (compute, approve and lock, budget and variance), monthly budget per department, overdue keys in the exceptions.
+- Distribution: batches and expiry tab (add, days left, trace, recall), batch tracking and minimum shelf life on products, batch choice when planning a route (only batches with enough shelf life), recalled goods on routes and expiring batches in the exceptions.
+- Driver supply: shift horizon tab.
+- Ready-mix concrete: approval status of the constants, proposals list, propose with a reason, approve or reject (expert), withdraw. Direct saving is hidden once the constants are approved.
+- No API or database changes.
+
 ## Unreleased — batch 10 (the five launch sectors)
 - Sector 1, delivery: merchant COD settlement statements. A draft lists the merchant's COD collections for a period (each collection on one statement only), offsets their open invoices (delivery fees stay on invoices, so nothing is charged twice), is numbered MS-YYYY-##### on confirmation, and records the bank transfer of the net. Merchants see confirmed statements in the portal.
 - Sector 21, in-house fleet: key cabinet (key sets per vehicle, issue for a trip or to a named person, automatic return with the vehicle, lost, found, retired, full log, overdue keys in the exceptions) and a monthly charge-back statement per department with an optional budget, locked once approved.

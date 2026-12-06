@@ -8,6 +8,7 @@ import 'config.dart';
 import 'models.dart';
 import 'queue.dart';
 import 'tracker.dart';
+import 'i18n.dart';
 
 const _uuid = Uuid();
 String newOpId() => _uuid.v4();
@@ -32,6 +33,12 @@ class AppState extends ChangeNotifier {
   Timer? _timer;
 
   bool get signedIn => api.signedIn;
+
+  /// Switches the interface language and redraws every screen.
+  Future<void> setLang(String lang) async {
+    await Lang.set(lang);
+    notifyListeners();
+  }
 
   /// Server address chosen on the login screen (pilot/test servers); falls back to the build-time API_URL.
   Future<void> setServer(String url) async {

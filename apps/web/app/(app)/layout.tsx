@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, session } from '@/lib/api';
 import { can, hasPack, Me, MeContext } from '@/components/me';
 import { ROLE } from '@/lib/format';
+import { LangSwitch } from '@/components/translator';
 
 const NAV: { sec?: string; href?: string; label?: string; perm?: string; pack?: string }[] = [
   { sec: 'العمليات' },
@@ -145,6 +146,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
             <div className="row">
               <span className="muted">{me.display_name ?? <span className="num">{me.email ?? me.phone}</span>} · {ROLE[me.role] ?? me.role}</span>
+              <LangSwitch />
               <button className="small" onClick={async () => { await session('logout'); location.href = '/login'; }}>خروج</button>
             </div>
           </header>

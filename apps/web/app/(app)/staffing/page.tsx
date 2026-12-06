@@ -25,7 +25,7 @@ interface Board {
   today: { active_requests: number; required: number; covered: number; checked_in: number; absent: number; pending_approval: number; open_disputes: number };
 }
 interface Candidate { id: string; display_name: string; busy: { request_ref: string; starts_on: string; ends_on: string } | null; eligibility: Eligibility }
-type Tab = 'board' | 'timesheet' | 'exceptions' | 'settings';
+type Tab = 'board' | 'timesheet' | 'exceptions' | 'horizon' | 'settings';
 
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const shortDay = (d: string) => `${WEEKDAYS[new Date(`${d}T00:00:00Z`).getUTCDay()]} ${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -52,10 +52,11 @@ export default function StaffingPage() {
           {can(me, 'tasks:write') && <button className="primary" onClick={() => setCreating(true)}>طلب توريد جديد</button>}
         </div>
       </div>
-      <Tabs tabs={[['board', 'التغطية'], ['timesheet', 'كشف الساعات'], ['exceptions', 'الاستثناءات'], ['settings', 'الإعدادات']]} value={tab} onChange={setTab} />
+      <Tabs tabs={[['board', 'التغطية'], ['timesheet', 'كشف الساعات'], ['exceptions', 'الاستثناءات'], ['horizon', 'أفق الورديات'], ['settings', 'الإعدادات']]} value={tab} onChange={setTab} />
       {tab === 'board' && <CoverageView board={board.data} error={board.error} onOpen={setOpen} />}
       {tab === 'timesheet' && <TimesheetView />}
       {tab === 'exceptions' && <ExceptionsView onOpen={setOpen} />}
+      {tab === 'horizon' && <HorizonView />}
       {tab === 'settings' && <SettingsView />}
       {creating && <NewRequest onClose={() => setCreating(false)} onDone={(r) => { setCreating(false); setOpen(r.id); void board.reload(); }} />}
       {open && <RequestModal id={open} onClose={() => setOpen(null)} onChange={() => void board.reload()} />}
@@ -450,5 +451,36 @@ function SettingsView() {
         {writer && <div className="row"><button className="primary" disabled={act.busy}>حفظ</button></div>}
       </form>
     </section>
+  );
+}
+
+interface HorizonRow { placement_id: string; request_ref: string; seq: number; driver_name: string; starts_on: string; ends_on: string; shifts_until: string | null; target: string; behind: boolean }
+/** How far ahead each running placement has shifts. A background job rolls the plan forward every night; a row marked behind means it has not caught up yet. */
+function HorizonView() {
+  const h = useLoad(() => api<{ horizon_days: number; data: HorizonRow[] }>('/staffing/horizon'));
+  const rows = h.data?.data ?? [];
+  const behind = rows.filter((r) => r.behind).length;
+  return (
+    <div className="stack">
+      <div className="grid g4">
+        <Kpi label="تعيينات جارية" value={rows.length} />
+        <Kpi label="متأخرة عن الأفق" value={behind} tone={behind ? 'warning' : undefined} />
+        <Kpi label="الأفق" value={h.data ? `${h.data.horizon_days} يومًا` : '—'} />
+      </div>
+      <section className="card stack">
+        <ErrorBox error={h.error} />
+        {h.data && (rows.length === 0 ? <Empty>لا توجد تعيينات جارية</Empty> : (
+          <div className="tbl-wrap"><table data-testid="staffing-horizon">
+            <thead><tr><th>الطلب</th><th>السائق</th><th>من</th><th>إلى</th><th>ورديات حتى</th><th>المستهدف</th><th /></tr></thead>
+            <tbody>{rows.map((r) => (
+              <tr key={r.placement_id}><td className="num">{r.request_ref}-{r.seq}</td><td>{r.driver_name}</td><td className="num">{day(r.starts_on)}</td><td className="num">{day(r.ends_on)}</td>
+                <td className="num">{r.shifts_until ? day(r.shifts_until) : '—'}</td><td className="num">{day(r.target)}</td>
+                <td>{r.behind ? <span className="badge t-warning">متأخر</span> : <span className="badge t-success">مكتمل</span>}</td></tr>
+            ))}</tbody>
+          </table></div>
+        ))}
+        <p className="muted" style={{ margin: 0 }}>تُنشأ الورديات مسبقًا لعدد أيام الأفق، ولا تتجاوز نهاية التعيين. مهمة ليلية تمدّ الخطة يومًا بيوم ولا تُنشئ وردية مرتين لليوم نفسه.</p>
+      </section>
+    </div>
   );
 }
