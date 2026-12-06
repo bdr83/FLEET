@@ -1,0 +1,28 @@
+# يضيف مشرفًا للمنصة على الخادم (db/platform-admin.sql بصلاحية مدير القاعدة). يدويًا فقط.
+name: platform-admin
+on:
+  workflow_dispatch:
+    inputs:
+      who:
+        description: 'رقم الجوال (8 أرقام كويتية أو +965...) أو الإيميل، لمستخدم سجّل الدخول مرة واحدة على الأقل'
+        required: true
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  add:
+    runs-on: [self-hosted, fleet-pilot]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add the platform admin
+        env:
+          WHO: ${{ inputs.who }}
+        run: |
+          who=$(printf '%s' "$WHO" | tr -d ' \r\n')
+          case "$who" in
+            [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) who="+965$who" ;;
+            965[0-9]*) who="+$who" ;;
+          esac
+          printf '%s' "$who" | grep -Eq '^(\+[0-9]{8,15}|[^@ ]+@[^@ ]+\.[^@ ]+)$' || { echo "not a phone number or email"; exit 1; }
+          cd /opt/fleet/deploy
+          docker compose exec -T db psql -U admin -d fleet -X -v who="$who" < "$GITHUB_WORKSPACE/db/platform-admin.sql"
