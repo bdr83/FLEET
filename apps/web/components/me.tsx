@@ -12,6 +12,10 @@ export interface Me {
   mfa_enabled?: boolean;
   /** An administrator chose the current password: only the account screen works until it is replaced. */
   must_change_password?: boolean;
+  /** The company's plan and subscription dates (batch 12). */
+  subscription?: { plan_code: string | null; plan_name: string | null; trial_ends_at: string | null; current_period_end: string | null; grace_ends_at: string | null } | null;
+  /** A platform administrator: sees the platform owner's panel. */
+  platform_admin?: boolean;
 }
 export const MeContext = createContext<Me | null>(null);
 export function useMe(): Me {

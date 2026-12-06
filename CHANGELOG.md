@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — batch 12 (SaaS: plans, limits, grace periods, platform owner panel)
+- Database (`0055_platform_plans.sql`): plans with limits on vehicles, drivers, staff users, tasks per month and allowed packs; one subscription per company with trial, paid-until and grace dates; platform administrators; a platform event log. Limits are checked by triggers on insert, so every route (sector screens, imports, background jobs) is held to them.
+- A company's status (trial, active, past_due, suspended) and its subscription can only change through the platform owner's panel or the hourly clock, never from the company's own requests.
+- Companies that existed before this batch move to a hidden "pilot" plan with no limits and no dates, so nothing changes for them after deploy. New companies start a 14-day trial, then a 7-day grace period, then sign-in stops. No data is ever deleted.
+- API: `GET /v1/subscription` for the company; `/v1/platform/*` for platform administrators (companies with usage, change plan, status and dates, record a manual payment, plans, events, run the clock now). Hitting a limit answers 402 `plan_limit_reached` with the limit's name.
+- Web: a "Subscription" tab in Settings, a banner in the grace period and in the last week of a trial, and a "Platform panel" page for platform administrators.
+- A platform administrator is added only from the database: `db/platform-admin.sql`. `PLATFORM_REQUIRE_MFA=1` makes two-step sign-in mandatory for them.
+- Blocked: online payment of subscriptions (no payment gateway); payments are recorded by hand.
+
 ## Unreleased — batch 11 (English interface)
 - Web: an English / العربية switch in the header and on the login page. English pages are left to right. The choice is kept in the `fp_lang` cookie, so the server renders `<html lang dir>` correctly from the first byte.
 - Arabic stays the source text. English comes from one dictionary keyed by the Arabic (`apps/web/lib/i18n/en.json`, about 4,100 entries). `components/translator.tsx` applies it to text and placeholder, title and aria-label attributes as React renders. Form values, and anything marked `translate="no"`, are never translated, so data people typed stays as typed.

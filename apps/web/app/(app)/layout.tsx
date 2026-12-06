@@ -6,6 +6,7 @@ import { api, ApiError, session } from '@/lib/api';
 import { can, hasPack, Me, MeContext } from '@/components/me';
 import { ROLE } from '@/lib/format';
 import { LangSwitch } from '@/components/translator';
+import { day } from '@/lib/format';
 
 const NAV: { sec?: string; href?: string; label?: string; perm?: string; pack?: string }[] = [
   { sec: 'العمليات' },
@@ -89,6 +90,20 @@ function ForcedPasswordChange() {
   );
 }
 
+/** Trial ending within a week, or a subscription in its grace period: tell everyone before sign-in stops. */
+function SubscriptionBanner({ me }: { me: Me }) {
+  const s = me.subscription;
+  if (!s || me.role === 'customer') return null;
+  const link = can(me, 'org:read') ? <> <Link href="/settings?tab=subscription">تفاصيل الاشتراك</Link></> : null;
+  if (me.tenant_status === 'past_due') {
+    return <div className="alert banner" role="alert" data-testid="sub-banner">اشتراك الشركة متأخر: فترة السماح تنتهي في <b className="num">{day(s.grace_ends_at)}</b>، وبعدها يتوقف الدخول. البيانات تبقى محفوظة.{link}</div>;
+  }
+  if (me.tenant_status === 'trial' && s.trial_ends_at && Date.parse(s.trial_ends_at) - Date.now() < 7 * 86_400_000) {
+    return <div className="alert banner warn" data-testid="sub-banner">الفترة التجريبية تنتهي في <b className="num">{day(s.trial_ends_at)}</b>.{link}</div>;
+  }
+  return null;
+}
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -124,7 +139,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!me || (home && !path.startsWith(home))) return <div className="login muted">جارٍ التحميل…</div>;
 
   // links the user may open, and only the section headings that still have links under them
-  const nav = NAV.filter((n) => n.sec || ((!n.perm || can(me, n.perm)) && (!n.pack || hasPack(me, n.pack)))).filter((n, i, all) => !n.sec || (all[i + 1] && !all[i + 1].sec));
+  const nav = [...NAV, ...(me.platform_admin ? [{ sec: 'المنصة' }, { href: '/platform', label: 'لوحة المنصة' }] : [])].filter((n) => n.sec || ((!n.perm || can(me, n.perm)) && (!n.pack || hasPack(me, n.pack)))).filter((n, i, all) => !n.sec || (all[i + 1] && !all[i + 1].sec));
   const isOn = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   return (
     <MeContext.Provider value={me}>
@@ -150,6 +165,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <button className="small" onClick={async () => { await session('logout'); location.href = '/login'; }}>خروج</button>
             </div>
           </header>
+          <SubscriptionBanner me={me} />
           <main>{children}</main>
         </div>
       </div>
