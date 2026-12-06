@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — batch 13 (operations: backups, restore drill, monitoring, staging)
+- Backups: optional AES-256 encryption (`BACKUP_PASSPHRASE_FILE`), a `.sha256` per backup, a refusal to keep an empty or broken dump, and an optional offsite copy to S3-compatible storage (`BACKUP_S3_URI`). Unencrypted backups are never uploaded. `restore.sh` checks the key before it deletes anything.
+- Restore drill: `db/restore-check.sh` restores a dump into an empty database and checks the checksum, decryption, migrations, core tables, RLS, ledger balance and PostGIS. `deploy/restore-drill.sh` and the manual `restore-drill` workflow run it on the server in a throwaway container with no network. CI now runs it on every PR with an encrypted dump of the test database.
+- Monitoring: `X-Request-Id` on every answer, `/health` carries the version, `/health/ready` answers 503 without the database, and `/v1/metrics` (Prometheus, behind `METRICS_TOKEN`) exposes requests, latency per route pattern, server errors, background job runs, the DB pool and memory. Server errors are logged as JSON lines and sent to Sentry or GlitchTip when `SENTRY_DSN` is set, with phone numbers and emails removed.
+- Platform panel: a "System health" tab.
+- Staging: `deploy-runner` takes `target: staging`, which is a separate compose project (containers, network, database, secrets), with ports 3200/3201, its own nginx blocks and certificate, and no production SMS secrets. It needs `STAGING_ENV` and two DNS records.
+- Fixed: running `remote.sh` for a second environment no longer removes the other environment's backup cron line.
+
 ## Unreleased — batch 12 (SaaS: plans, limits, grace periods, platform owner panel)
 - Database (`0055_platform_plans.sql`): plans with limits on vehicles, drivers, staff users, tasks per month and allowed packs; one subscription per company with trial, paid-until and grace dates; platform administrators; a platform event log. Limits are checked by triggers on insert, so every route (sector screens, imports, background jobs) is held to them.
 - A company's status (trial, active, past_due, suspended) and its subscription can only change through the platform owner's panel or the hourly clock, never from the company's own requests.

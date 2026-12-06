@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { DbErrorFilter } from './common/db-error.filter';
+import { requestContext } from './common/observability';
 
 /**
  * HTTP hardening shared by main.ts and the e2e tests, so tests run the same stack as production.
@@ -15,6 +16,7 @@ export function configureHttp(app: INestApplication): void {
   express.disable('x-powered-by');
   const trust = process.env.TRUST_PROXY?.trim();
   if (trust !== 'off') express.set('trust proxy', trust || 'loopback, linklocal, uniquelocal');
+  app.use(requestContext);
   app.use(securityHeaders);
   app.useGlobalFilters(new DbErrorFilter(app.getHttpAdapter()));
 }

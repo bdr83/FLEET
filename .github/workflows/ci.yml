@@ -30,6 +30,15 @@ jobs:
         run: DATABASE_URL="$ADMIN_DATABASE_URL" ./db/migrate.sh && DATABASE_URL="$ADMIN_DATABASE_URL" ./db/migrate.sh
       - name: Isolation, constraint and ledger tests
         run: ./db/tests/run.sh
+      - name: Backup and restore drill (encrypted dump restored into an empty database, then checked)
+        run: |
+          # dump and restore with the server's own binaries, as production does (the runner's client is newer than the server)
+          docker exec ${{ job.services.db.id }} pg_dump -U admin -d fleet -Fc > /tmp/fleet.dump
+          openssl rand -hex 32 > /tmp/backup.key
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass file:/tmp/backup.key -in /tmp/fleet.dump -out /tmp/fleet.dump.enc
+          (cd /tmp && sha256sum fleet.dump.enc > fleet.dump.enc.sha256)
+          psql "$ADMIN_DATABASE_URL" -c "CREATE DATABASE restore_drill"
+          PG_RESTORE="docker exec -i ${{ job.services.db.id }} pg_restore" TARGET_URL="${ADMIN_DATABASE_URL%/*}/restore_drill" BACKUP_PASSPHRASE_FILE=/tmp/backup.key ./db/restore-check.sh /tmp/fleet.dump.enc
       - uses: actions/setup-node@v4
         with:
           node-version: 22

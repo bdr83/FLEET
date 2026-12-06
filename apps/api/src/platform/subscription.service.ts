@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { DbService } from '../db/db.service';
+import { markJob } from '../common/observability';
 
 const EVERY_MS = 3_600_000;
 const LOCK_KEY = 7_340_120; // one API replica at a time
@@ -18,7 +19,7 @@ export class SubscriptionService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.MAINTENANCE_DISABLED === '1') return;
-    const tick = () => void this.advance().catch((e) => this.log.error(`advance: ${(e as Error).message}`));
+    const tick = () => void this.advance().then(() => markJob('subscriptions', true)).catch((e) => { markJob('subscriptions', false, e); this.log.error(`advance: ${(e as Error).message}`); });
     tick();
     this.timer = setInterval(tick, EVERY_MS);
     this.timer.unref();

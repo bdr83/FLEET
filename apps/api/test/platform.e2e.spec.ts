@@ -118,6 +118,15 @@ const ADMIN = process.env.ADMIN_DATABASE_URL;
     expect(r.body.limit).toBe('users');
   });
 
+  it('the owner sees the health of the API: version, jobs, errors, and whether monitoring is on', async () => {
+    await get('/v1/platform/system', A.access_token).expect(403);
+    const s = (await get('/v1/platform/system', owner.access_token).expect(200)).body;
+    expect(s).toMatchObject({ version: expect.any(String), error_tracking: 'logs_only', metrics_enabled: false });
+    expect(s.pool.total).toBeGreaterThanOrEqual(0);
+    expect(s.database.size_mb).toBeGreaterThan(0);
+    expect(Array.isArray(s.jobs)).toBe(true);
+  });
+
   it('companies that existed before plans are on the hidden pilot plan with no dates, so the clock never moves them', async () => {
     const r = await db.query(`SELECT count(*) FROM platform.subscription s JOIN org.tenant t ON t.id = s.tenant_id
                                WHERE s.plan_code = 'pilot' AND (s.trial_ends_at IS NOT NULL OR s.current_period_end IS NOT NULL)`);

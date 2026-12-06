@@ -70,6 +70,9 @@ try {
   await page.click('[role=tab] >> nth=2');
   await page.waitForSelector('[data-testid=platform-events]');
   await collect('events');
+  await page.click('[role=tab] >> nth=3');
+  await page.waitForSelector('[data-testid=system]');
+  await collect('system');
   for (const t of left) console.log('  ', t);
   if (errors.length) throw new Error(`page errors: ${errors.join(' | ')}`);
   if (left.size) throw new Error(`${left.size} Arabic fragments left`);

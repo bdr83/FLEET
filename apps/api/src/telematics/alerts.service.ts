@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import type { PoolClient } from 'pg';
 import { DbService } from '../db/db.service';
 import type { Point } from './telemetry';
+import { markJob } from '../common/observability';
 
 interface Rule { id: string; kind: string; threshold: string | null; geofence_id: string | null; asset_ids: string[] | null; params: { from?: string; to?: string }; cooldown_min: number }
 interface Raised { rule: Rule; at: string; value?: number | null; lat?: number | null; lng?: number | null; details?: Record<string, unknown> }
@@ -38,7 +39,8 @@ export class AlertsService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.MAINTENANCE_DISABLED === '1') return;
-    this.timer = setInterval(() => void this.sweepOffline().catch((e) => this.log.error(`offline sweep: ${(e as Error).message}`)), SWEEP_MS);
+    this.timer = setInterval(() => void this.sweepOffline().then(() => markJob('offline_alerts', true))
+      .catch((e) => { markJob('offline_alerts', false, e); this.log.error(`offline sweep: ${(e as Error).message}`); }), SWEEP_MS);
     this.timer.unref();
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }

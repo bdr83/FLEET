@@ -1,0 +1,25 @@
+name: restore-drill
+# تجربة استعادة أحدث نسخة احتياطية على الخادم في حاوية مؤقتة معزولة بلا شبكة (deploy/restore-drill.sh).
+# لا تلمس قاعدة الإنتاج ولا حاوياتها. تشغيل يدوي من Actions؛ الجدولة تُضاف بقرار صاحب المشروع.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: البيئة
+        type: choice
+        options: [production, staging]
+        default: production
+permissions:
+  contents: read
+concurrency: restore-drill
+jobs:
+  drill:
+    runs-on: [self-hosted, fleet-pilot]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore the latest backup into a throwaway container
+        run: |
+          if [ "${{ inputs.target }}" = staging ]; then dir=/opt/fleet-staging/deploy; else dir=/opt/fleet/deploy; fi
+          cp deploy/restore-drill.sh db/restore-check.sh "$dir/"
+          cd "$dir" && bash ./restore-drill.sh

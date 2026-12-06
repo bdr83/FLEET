@@ -128,6 +128,10 @@ try {
   if (kept !== '1') throw new Error(`assets after suspension: ${kept}`);
   ok('الإيقاف يُخرج الشركة من المنصة وبياناتها باقية');
   await owner.keyboard.press('Escape');
+  await owner.click('[role=tab]:text-is("حالة النظام")');
+  await owner.waitForSelector('[data-testid=system]:has-text("أخطاء الخادم منذ التشغيل")');
+  await owner.waitForSelector('[data-testid=jobs] td:has-text("مواعيد الاشتراكات")');
+  ok('تبويب حالة النظام يعرض الإصدار والمهام الخلفية');
   await shot(owner, 'b12-platform');
 
   if (errors.length) throw new Error(`page errors: ${errors.join(' | ')}`);

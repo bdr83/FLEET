@@ -63,6 +63,11 @@ export class DbService implements OnModuleDestroy {
     }
   }
 
+  /** Pool sizes for the metrics endpoint. */
+  poolStats() {
+    return { total: this.pool.totalCount, idle: this.pool.idleCount, waiting: this.pool.waitingCount };
+  }
+
   /** Health check only: no tenant data is reachable without a tenant context. */
   async ping(): Promise<boolean> {
     const r = await this.pool.query('SELECT 1 AS ok');

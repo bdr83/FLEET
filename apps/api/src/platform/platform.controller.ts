@@ -5,6 +5,8 @@ import { v } from '../common/validate';
 import { PACKS } from '../common/packs';
 import { Actor, PlatformActor, PlatformGuard } from './platform.guard';
 import { SubscriptionService } from './subscription.service';
+import { metrics } from '../common/observability';
+import { parseDsn } from '../common/error-report';
 
 const STATUSES = ['trial', 'active', 'past_due', 'suspended', 'closed'] as const;
 /** A date typed by the owner means the end of that day in Kuwait. */
@@ -151,6 +153,26 @@ export class PlatformController {
   async events(@Actor() a: PlatformActor, @Query('limit') limit?: string) {
     const n = Math.min(Math.max(Number(limit) || 100, 1), 500);
     return { data: await this.db.withoutTenant(async (c) => (await c.query('SELECT * FROM platform.recent_events($1, $2)', [a.userId, n])).rows) };
+  }
+
+  /**
+   * Batch 13: the health of this API process for the owner: version, background jobs, error counts, database pool,
+   * and whether metrics and error tracking are switched on. No company data.
+   */
+  @Get('system')
+  async system() {
+    const db = await this.db.withoutTenant(async (c) => (await c.query('SELECT pg_database_size(current_database()) AS bytes, now() AS at')).rows[0]);
+    const errors: Record<string, number> = {};
+    for (const [k, n] of metrics.errors.values) errors[k.replace(/^kind="|"$/g, '')] = n;
+    return {
+      version: process.env.APP_VERSION ?? 'dev', environment: process.env.APP_ENV ?? 'production', uptime_s: Math.round(process.uptime()),
+      memory_mb: Math.round(process.memoryUsage().rss / 1048576), pool: this.db.poolStats(),
+      database: { size_mb: Math.round(Number(db.bytes) / 1048576), time: db.at },
+      jobs: [...metrics.jobs].map(([name, j]) => ({ name, last_run: j.lastRun ? new Date(j.lastRun).toISOString() : null, last_ok: j.lastOk ? new Date(j.lastOk).toISOString() : null, failures: j.failures, last_error: j.lastError })),
+      errors,
+      metrics_enabled: (process.env.METRICS_TOKEN?.length ?? 0) >= 16,
+      error_tracking: parseDsn(process.env.SENTRY_DSN) ? 'sentry' : 'logs_only',
+    };
   }
 
   /** Runs the trial / grace period sweep now instead of waiting for the hourly run. */

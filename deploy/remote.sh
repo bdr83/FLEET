@@ -51,7 +51,8 @@ chmod 600 .env
 
 mkdir -p backups
 cron="15 2 * * * cd $(pwd) && ./backup.sh >> backups/backup.log 2>&1"
-if command -v crontab >/dev/null; then ( crontab -l 2>/dev/null | grep -vF './backup.sh' ; echo "$cron" ) | crontab -; fi
+# كل بيئة (إنتاج أو staging) لها سطرها؛ لا يُحذف سطر بيئة أخرى
+if command -v crontab >/dev/null; then ( crontab -l 2>/dev/null | grep -vF "cd $(pwd) && ./backup.sh" ; echo "$cron" ) | crontab -; fi
 
 if docker compose ps -q db 2>/dev/null | grep -q .; then ./backup.sh || echo "backup before update failed (continuing)"; fi
 docker compose pull --quiet
@@ -60,7 +61,7 @@ docker image prune -f >/dev/null
 
 # خادم مشترك: إضافة النطاقين إلى nginx الموجود (مرة عند الطلب، PROXY_SETUP=1)
 if [ "${PROXY_SETUP:-0}" = 1 ]; then
-  for k in APP_DOMAIN API_DOMAIN NGINX_CONTAINER NGINX_CONF ACME_WEBROOT ACME_WEBROOT_IN; do
+  for k in APP_DOMAIN API_DOMAIN NGINX_CONTAINER NGINX_CONF ACME_WEBROOT ACME_WEBROOT_IN EDGE_PREFIX; do
     export "$k=$(grep "^$k=" .env | head -1 | cut -d= -f2-)"
   done
   ./nginx-shared.sh

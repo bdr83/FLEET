@@ -1,15 +1,15 @@
 # خادم مشترك فيه nginx موجود في حاوية: يضم الخادم واللوحة إلى شبكة ذلك الـ nginx باسمين ثابتين،
-# فيصل إليهما بـ http://fleet-api:3000 و http://fleet-web:3001. التفعيل في .env:
+# فيصل إليهما بـ http://fleet-api:3000 و http://fleet-web:3001 (بيئة staging: EDGE_PREFIX=fleet-staging فلا تتداخل). التفعيل في .env:
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.shared.yml   و   EDGE_NETWORK=<اسم الشبكة>
 services:
   api:
     networks:
       default: {}
-      edge: { aliases: [fleet-api] }
+      edge: { aliases: ["${EDGE_PREFIX:-fleet}-api"] }
   web:
     networks:
       default: {}
-      edge: { aliases: [fleet-web] }
+      edge: { aliases: ["${EDGE_PREFIX:-fleet}-web"] }
 networks:
   edge:
     external: true
