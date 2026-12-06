@@ -42,7 +42,13 @@ if [ -f config.env ]; then
     line=${line%$'\r'}
     [ -z "$line" ] && continue
     k="${line%%=*}"; v="${line#*=}"
-    [ -n "$v" ] && set_kv "$k" "$v"
+    [ -n "$v" ] || continue
+    if [ "$k" = BACKUP_PASSPHRASE ]; then
+      # backup encryption passphrase (GitHub secret): kept in a 600 file outside the deploy folder, never in .env
+      keyf="$(cd .. && pwd)/backup.key"; printf '%s\n' "$v" > "$keyf"; chmod 600 "$keyf"; set_kv BACKUP_PASSPHRASE_FILE "$keyf"
+      continue
+    fi
+    set_kv "$k" "$v"
   done < config.env
   rm -f config.env
 fi
