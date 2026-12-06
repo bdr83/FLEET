@@ -3,6 +3,7 @@
 # لا يلمس أي قاعدة غير TARGET_URL، ويرفض قاعدة فيها جداول.
 #   TARGET_URL=postgresql://admin:...@host/restore_check ./db/restore-check.sh backups/fleet-....dump[.enc]
 #   BACKUP_PASSPHRASE_FILE=... للنسخ المشفرة (.enc)
+#   PG_RESTORE="docker exec -i <db container> pg_restore" لاستعمال pg_restore بإصدار الخادم نفسه (عميل أحدث يكتب إعدادات لا يعرفها خادم أقدم)
 set -euo pipefail
 dump="${1:?usage: restore-check.sh <dump file>}"
 : "${TARGET_URL:?TARGET_URL is required (an empty database)}"
@@ -29,7 +30,8 @@ n=$("${PSQL[@]}" -c "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg
 [ "$n" = 0 ] || { echo "FAIL target database is not empty ($n tables): refusing"; exit 1; }
 
 # 3) الاستعادة: الأدوار قد لا توجد في البيئة المعزولة، فتُستعاد الملكية والصلاحيات إلى المستخدم الحالي
-pg_restore --no-owner --no-acl --exit-on-error -d "$TARGET_URL" "$plain" 2>"$work/restore.err" || { echo "FAIL pg_restore"; tail -5 "$work/restore.err"; exit 1; }
+read -r -a restore_cmd <<< "${PG_RESTORE:-pg_restore}"
+"${restore_cmd[@]}" --no-owner --no-acl --exit-on-error -d "$TARGET_URL" < "$plain" 2>"$work/restore.err" || { echo "FAIL pg_restore"; tail -5 "$work/restore.err"; exit 1; }
 echo "PASS pg_restore"
 
 # 4) فحوص ما بعد الاستعادة
