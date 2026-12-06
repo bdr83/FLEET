@@ -54,7 +54,11 @@ export class TenantsController {
   @AllowPendingPasswordChange()
   me(@Auth() a: AuthContext) {
     return this.db.withTenant(a, async (c) => {
-      const t = (await c.query('SELECT name, status, packs FROM org.tenant WHERE id = $1', [a.tenantId])).rows[0];
+      const t = (await c.query(
+        `SELECT t.name, t.status, t.packs, s.plan_code, p.name AS plan_name, s.trial_ends_at, s.current_period_end, s.grace_ends_at,
+                platform.is_admin($2, $3) AS platform_admin
+           FROM org.tenant t LEFT JOIN platform.subscription s ON s.tenant_id = t.id LEFT JOIN platform.plan p ON p.code = s.plan_code
+          WHERE t.id = $1`, [a.tenantId, a.userId, a.sessionId ?? null])).rows[0];
       const u = (await c.query('SELECT phone, email, display_name, mfa_enabled_at IS NOT NULL AS mfa, must_change_password FROM org.app_user WHERE id = $1', [a.userId])).rows[0];
       const entities = (await c.query(
         `SELECT id, name, country, currency, timezone FROM org.legal_entity WHERE cardinality($1::uuid[]) = 0 OR id = ANY($1::uuid[]) ORDER BY name`,
@@ -63,7 +67,38 @@ export class TenantsController {
                tenant_id: a.tenantId, tenant_name: t?.name ?? null, tenant_status: t?.status ?? null, packs: t?.packs ?? [],
                role: a.roleCode, permissions: a.permissions,
                scope: { legal_entity_ids: a.entityIds, branch_ids: a.branchIds }, legal_entities: entities,
-               mfa_enabled: !!u?.mfa, must_change_password: !!u?.must_change_password };
+               mfa_enabled: !!u?.mfa, must_change_password: !!u?.must_change_password,
+               subscription: t ? { plan_code: t.plan_code, plan_name: t.plan_name, trial_ends_at: t.trial_ends_at, current_period_end: t.current_period_end, grace_ends_at: t.grace_ends_at } : null,
+               platform_admin: !!t?.platform_admin };
+    });
+  }
+
+  /**
+   * This company's plan: status, dates, usage against each limit, the plans on offer and the history of changes.
+   * Changing plan is done by the platform owner for now (no subscription payment gateway yet).
+   */
+  @Get('subscription')
+  @UseGuards(AuthGuard)
+  @Perm('org:read')
+  @AllowPendingPasswordChange()
+  subscription(@Auth() a: AuthContext) {
+    return this.db.withTenant(a, async (c) => {
+      const s = (await c.query(
+        `SELECT t.status, s.plan_code, s.trial_ends_at, s.current_period_end, s.grace_ends_at,
+                p.name AS plan_name, p.max_assets, p.max_workers, p.max_users, p.max_tasks_month, p.packs_allowed, p.grace_days
+           FROM org.tenant t JOIN platform.subscription s ON s.tenant_id = t.id JOIN platform.plan p ON p.code = s.plan_code WHERE t.id = $1`,
+        [a.tenantId])).rows[0];
+      const u = (await c.query('SELECT * FROM platform.usage($1)', [a.tenantId])).rows[0];
+      const plans = (await c.query(
+        `SELECT code, name, price_monthly, currency, max_assets, max_workers, max_users, max_tasks_month, packs_allowed
+           FROM platform.plan WHERE public AND active ORDER BY sort, code`)).rows;
+      const history = (await c.query('SELECT action, before, after, reason, at FROM platform.event ORDER BY at DESC, id DESC LIMIT 50')).rows;
+      const n = (x: unknown) => Number(x);
+      const usage = {
+        assets: { used: n(u.assets), max: s.max_assets }, workers: { used: n(u.workers), max: s.max_workers },
+        users: { used: n(u.users), max: s.max_users }, tasks_month: { used: n(u.tasks_month), max: s.max_tasks_month },
+      };
+      return { ...s, usage, plans, history, payment_gateway: 'not_configured' };
     });
   }
 
