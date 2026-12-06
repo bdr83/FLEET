@@ -169,5 +169,16 @@ chk 29.3 err 'permission denied' "$S DELETE FROM ops.settings_proposal"
 chk 29.4 err 'check constraint' "$S INSERT INTO ops.concrete_settings(tenant_id,legal_entity_id,approved_at) VALUES ('$A','aaaaaaaa-0000-0000-0000-0000000000e1',now())"
 chk 29.5 ok '^0' "$SB SELECT count(*) FROM ops.settings_proposal"
 chk 29.6 ok '.' "SELECT count(*) FROM ops.staffing_horizon_tenants()"
+# الدفعة 12: الخطط والاشتراكات
+chk 30.1 err 'tenant_status_platform_only' "$S UPDATE org.tenant SET status = 'suspended' WHERE id = '$A'"
+chk 30.2 err 'tenant_status_platform_only' "$S UPDATE platform.subscription SET plan_code = 'enterprise'"
+chk 30.3 err 'permission denied' "INSERT INTO platform.admin(user_id) VALUES ('$UU')"
+chk 30.4 ok '^0' "$SB SELECT count(*) FROM platform.subscription WHERE tenant_id = '$A'"
+chk 30.5 ok '^0' "SELECT count(*) FROM platform.tenants_overview('$UU')"
+chk 30.6 err 'permission denied' "$S DELETE FROM platform.event"
+psql "$ADMIN_DATABASE_URL" -X -q -c "INSERT INTO platform.plan(code,name,max_assets) VALUES ('dbtest','اختبار',0) ON CONFLICT (code) DO UPDATE SET max_assets = 0; UPDATE platform.subscription SET plan_code = 'dbtest' WHERE tenant_id = '$A'" >/dev/null
+chk 30.7 err 'plan_limit:assets' "$S INSERT INTO fleet.asset(id,tenant_id,legal_entity_id,asset_type,plate_no,status) VALUES (gen_random_uuid(),'$A','$LE','car','LIM-1','available')"
+chk 30.8 ok 'ok' "$S INSERT INTO fleet.asset(id,tenant_id,legal_entity_id,asset_type,plate_no,status) VALUES (gen_random_uuid(),'$A','$LE','car','LIM-2','retired') RETURNING 'ok'"
+psql "$ADMIN_DATABASE_URL" -X -q -c "UPDATE platform.subscription SET plan_code = 'pilot' WHERE tenant_id = '$A'; DELETE FROM platform.plan WHERE code = 'dbtest'" >/dev/null
 echo "PASS=$pass FAIL=$fail"
 [ "$fail" -eq 0 ]

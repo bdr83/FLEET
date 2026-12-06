@@ -196,3 +196,4 @@ fieldset.weekdays legend { padding: 0 4px; color: var(--muted); font-size: 13px;
 
 /* English interface: hide the page until the translator has swapped the Arabic source text (components/translator.tsx). */
 html[lang=en]:not(.tr-ready) body { opacity: 0; }
+.alert.banner { margin: 12px 16px 0; border-radius: var(--radius); }

@@ -35,6 +35,7 @@ export class StaffingHorizonService implements OnModuleInit, OnModuleDestroy {
     });
     const out: Record<string, number> = {};
     for (const tenantId of tenants.filter((t) => !onlyTenant || t === onlyTenant)) {
+      // one company at its plan's monthly task limit must not stop the others
       out[tenantId] = await this.db.withTenant({ tenantId, entityIds: [], branchIds: [] }, async (c) => {
         let made = 0;
         const rows = (await c.query(
@@ -47,7 +48,7 @@ export class StaffingHorizonService implements OnModuleInit, OnModuleDestroy {
           made += await generateShifts(c, a, p.id, p.d);
         }
         return made;
-      });
+      }).catch((e: Error) => { this.log.warn(`horizon ${tenantId}: ${e.message}`); return 0; });
     }
     const total = Object.values(out).reduce((s, n) => s + n, 0);
     if (total) this.log.log(`created ${total} shifts`);

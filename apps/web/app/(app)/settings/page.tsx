@@ -6,14 +6,16 @@ import { dt, ROLE } from '@/lib/format';
 import { PackPicker } from '@/components/pack-picker';
 import { can, useMe } from '@/components/me';
 import { Badge, clean, Empty, ErrorBox, Modal, Tabs, useAction, useForm, useLoad } from '@/components/ui';
+import { SubscriptionView } from '@/components/subscription';
 
-type Tab = 'company' | 'packs' | 'members' | 'branches' | 'audit' | 'account';
+type Tab = 'company' | 'packs' | 'members' | 'branches' | 'audit' | 'subscription' | 'account';
 
 export default function SettingsPage() {
   const me = useMe();
   const tabs: [Tab, string][] = [['company', 'الشركة والفوترة'], ['branches', 'الفروع']];
   if (can(me, 'members:read')) tabs.splice(1, 0, ['members', 'المستخدمون والصلاحيات']), tabs.push(['audit', 'سجل التدقيق']);
   tabs.splice(1, 0, ['packs', 'الأنشطة']);
+  tabs.push(['subscription', 'الاشتراك']);
   tabs.push(['account', 'حسابي']);
   const asked = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
   const [tab, setTab] = useState<Tab>(me.must_change_password ? 'account' : tabs.find(([k]) => k === asked)?.[0] ?? 'company');
@@ -27,6 +29,7 @@ export default function SettingsPage() {
       {tab === 'members' && <Members />}
       {tab === 'branches' && <Branches />}
       {tab === 'audit' && <Audit />}
+      {tab === 'subscription' && <SubscriptionView />}
       {tab === 'account' && <><Account /><TwoStep /><Devices /></>}
     </div>
   );

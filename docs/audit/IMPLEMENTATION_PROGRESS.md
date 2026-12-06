@@ -104,6 +104,20 @@
 
 **التراجع**: إيقاف الخدمة (إزالة ملف التعريف). لا بيانات خاصة بها.
 
+## 2026-12-06 — الدفعة 12: SaaS (الخطط والحدود وفترات السماح ولوحة مالك المنصة)
+
+**ما تغيّر**
+- `db/migrations/0055_platform_plans.sql`: مخطط `platform` بجداول `plan` و`subscription` (RLS) و`admin` و`event` (RLS، إضافة فقط). الحدود (مركبات، سائقون، مستخدمون، مهام شهريًا، حزم) تُفحص بمشغلات قاعدة البيانات عند الإضافة مع قفل لكل شركة. تغيير حالة الشركة أو اشتراكها من دور التطبيق مرفوض إلا من لوحة المالك أو المهمة الدورية. الشركات القائمة على خطة `pilot` مخفية بلا حدود ولا تواريخ.
+- `apps/api/src/platform/*`: `PlatformGuard` (مشرف من القاعدة فقط، يُفحص كل طلب)، `PlatformController`، `SubscriptionService` (كل ساعة: تجربة أو فترة مدفوعة انتهت ← `past_due` بسماح الخطة؛ سماح انتهى ← `suspended`). `common/db-error.filter.ts` يحوّل رفض الحد إلى 402. `GET /v1/subscription` و`subscription`/`platform_admin` في `/v1/me`.
+- الويب: تبويب «الاشتراك» في الإعدادات، لافتة فترة السماح وآخر أسبوع من التجربة، صفحة «لوحة المنصة» (الشركات، الخطط والحدود، سجل المنصة) مع تسجيل دفعة يدوية.
+- `db/platform-admin.sql` لإضافة مشرف المنصة.
+
+**الاختبارات**: `platform.e2e` (7). API كامل 90 ملفًا، 588 PASS، 12 SKIP، 0 FAIL. DB 129/129 على قاعدة جديدة والترحيل مرتين (8 فحوص جديدة 30.x). متصفح `platform.mjs` (9) و`platform_en.mjs` (0 نص عربي متبقٍّ) و`english.mjs` و`smoke` (24) و`batch10` (13) و`packs` PASS.
+
+**حدود**: الدفع الإلكتروني للاشتراكات BLOCKED (لا بوابة دفع)، فالدفعات يدوية. لا إشعار بريد/SMS قبل انتهاء التجربة (المزوّدون BLOCKED). الأسعار فارغة حتى يحددها المالك. حدود الخطط الافتراضية (أساسية 10/15/5/2000، احترافية 50/75/20) قيم مبدئية يغيّرها المالك.
+
+**التراجع**: إعادة نشر الصور السابقة. لحذف الإضافات: `DROP TRIGGER tenant_subscribe ON org.tenant; DROP TRIGGER plan_packs ON org.tenant; DROP TRIGGER tenant_status_guard ON org.tenant; DROP TRIGGER plan_limit ON fleet.asset; DROP TRIGGER plan_limit ON workforce.worker; DROP TRIGGER plan_limit ON org.membership; DROP TRIGGER plan_limit ON ops.task; DROP TRIGGER plan_limit_reactivate ON fleet.asset; DROP TRIGGER plan_limit_reactivate ON workforce.worker; DROP SCHEMA platform CASCADE; DELETE FROM public.schema_migrations WHERE version='0055_platform_plans';`
+
 ## 2026-12-05 — الدفعة 11: الواجهة الإنجليزية (الويب وتطبيق السائق)
 
 **ما تغيّر** (بلا تغيير في API أو قاعدة البيانات)
