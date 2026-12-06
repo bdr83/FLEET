@@ -29,14 +29,21 @@ jobs:
       - name: Settings and files
         env:
           TARGET: ${{ inputs.target || 'production' }}
-          SERVER_ENV: ${{ inputs.target == 'staging' && vars.STAGING_ENV || vars.SERVER_ENV }}
+          SERVER_ENV: ${{ vars.SERVER_ENV }}
+          STAGING_ENV: ${{ vars.STAGING_ENV }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
           SMS_HTTP_URL: ${{ secrets.SMS_HTTP_URL }}
           SMS_HTTP_HEADERS: ${{ secrets.SMS_HTTP_HEADERS }}
           SMS_HTTP_BODY: ${{ secrets.SMS_HTTP_BODY }}
           SMTP_URL: ${{ secrets.SMTP_URL }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
         run: |
-          printf '%s\n' "$SERVER_ENV" | tr -d '\r' | grep -q '^APP_DOMAIN=' || { echo "SERVER_ENV (or STAGING_ENV for staging) must contain APP_DOMAIN and API_DOMAIN"; exit 1; }
+          env_lines() { printf '%s\n' "$1" | tr -d '\r' | grep -E '^[A-Z_][A-Z0-9_]*=' || true; }
+          env_lines "$SERVER_ENV" | grep -q '^APP_DOMAIN=' || { echo "SERVER_ENV must contain APP_DOMAIN and API_DOMAIN"; exit 1; }
           if [ "$TARGET" = staging ]; then dir=/opt/fleet-staging/deploy; else dir=/opt/fleet/deploy; fi
           echo "DEPLOY_DIR=$dir" >> "$GITHUB_ENV"
           mkdir -p "$dir"
@@ -45,9 +52,26 @@ jobs:
              db/restore-check.sh "$dir/"
           umask 077
           {
-            # staging: its own compose project (containers, network, database volume), ports and labels; STAGING_ENV can override
-            if [ "$TARGET" = staging ]; then printf '%s\n' COMPOSE_PROJECT_NAME=fleet-staging EDGE_PREFIX=fleet-staging API_PORT=3200 WEB_PORT=3201 APP_ENV=staging; fi
-            printf '%s\n' "$SERVER_ENV" | tr -d '\r' | grep -E '^[A-Z_][A-Z0-9_]*=' || true
+            # Lines are applied in order on the server, so a later line wins.
+            # Offsite backups (production only): keys in secrets, bucket path defaults here and can be set in SERVER_ENV.
+            if [ "$TARGET" = production ] && [ -n "$AWS_ACCESS_KEY_ID" ]; then
+              printf '%s\n' BACKUP_S3_URI=s3://q8hub-fleet-backups/production AWS_DEFAULT_REGION=auto
+              echo "AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID"; echo "AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY"; echo "BACKUP_S3_ENDPOINT=$BACKUP_S3_ENDPOINT"
+            fi
+            # the server writes this to a 600 file beside the deploy folder and keeps only its path in .env
+            if [ "$TARGET" = production ] && [ -n "$BACKUP_PASSPHRASE" ]; then echo "BACKUP_PASSPHRASE=$BACKUP_PASSPHRASE"; fi
+            if [ -n "$SENTRY_DSN" ]; then echo "SENTRY_DSN=$SENTRY_DSN"; fi
+            if [ "$TARGET" = staging ]; then
+              # its own compose project (containers, network, database volume), ports and labels; the shared-server settings come
+              # from SERVER_ENV, the domains default to staging.<domain> and staging-api.<domain>, and STAGING_ENV overrides anything
+              printf '%s\n' COMPOSE_PROJECT_NAME=fleet-staging EDGE_PREFIX=fleet-staging API_PORT=3200 WEB_PORT=3201 APP_ENV=staging
+              env_lines "$SERVER_ENV" | grep -vE '^(APP_DOMAIN|API_DOMAIN|CORS_ORIGINS|APP_PUBLIC_URL|COMPOSE_PROJECT_NAME|EDGE_PREFIX|API_PORT|WEB_PORT|APP_ENV|BACKUP_[A-Z_]*|AWS_[A-Z_]*|LOGIN_PHONE|SMS_[A-Z_]*)=' || true
+              app=$(env_lines "$SERVER_ENV" | grep '^APP_DOMAIN=' | tail -1 | cut -d= -f2-); api=$(env_lines "$SERVER_ENV" | grep '^API_DOMAIN=' | tail -1 | cut -d= -f2-)
+              echo "APP_DOMAIN=staging.${app#app.}"; echo "API_DOMAIN=staging-api.${api#api.}"
+              env_lines "$STAGING_ENV"
+            else
+              env_lines "$SERVER_ENV"
+            fi
             if [ -n "$SMS_HTTP_URL" ] && [ "$TARGET" = production ]; then echo "SMS_PROVIDER=http"; echo "SMS_HTTP_URL=$SMS_HTTP_URL"; fi
             echo "SMS_HTTP_HEADERS=$SMS_HTTP_HEADERS"; echo "SMS_HTTP_BODY=$SMS_HTTP_BODY"; echo "SMTP_URL=$SMTP_URL"; echo "SMTP_PASS=$SMTP_PASS"
           } > "$dir/config.env"

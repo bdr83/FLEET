@@ -62,13 +62,21 @@ crontab -e   # يوميًا 02:15 UTC
 - كل جواب يحمل `X-Request-Id`، وكل خطأ 500 يُكتب سطر JSON بالمعرّف نفسه. مع `SENTRY_DSN` (من Sentry أو GlitchTip مستضاف ذاتيًا) يُرسل الخطأ: النوع والرسالة (بعد حذف الأرقام والبريد) والمسار فقط.
 - لوحة المنصة ← «حالة النظام»: الإصدار، المهام الخلفية، عدد الأخطاء، وحجم قاعدة البيانات.
 
+## الأسرار في GitHub (النسخ الخارجية وتتبع الأخطاء)
+
+تُوضع في Settings → Secrets → Actions، ويقرؤها deploy-runner عند كل نشر:
+- `SENTRY_DSN`: للإنتاج وstaging (يميّزهما `APP_ENV`).
+- `BACKUP_PASSPHRASE`: للإنتاج فقط. يُكتب على الخادم في ملف `/opt/fleet/backup.key` بصلاحية 600، ويُحفظ مساره فقط في `.env`. احتفظ بنسخة منه خارج الخادم.
+- `AWS_ACCESS_KEY_ID` و`AWS_SECRET_ACCESS_KEY` و`BACKUP_S3_ENDPOINT`: للإنتاج فقط (Cloudflare R2 أو أي S3). المسار افتراضيًا `s3://q8hub-fleet-backups/production`، والمنطقة `auto`، ويمكن تغييرهما بسطري `BACKUP_S3_URI` و`AWS_DEFAULT_REGION` في `SERVER_ENV`.
+
 ## بيئة staging
 
 workflow ‏**deploy-runner** باختيار `target: staging` ينشر إلى `/opt/fleet-staging/deploy`، وهي بيئة منفصلة تمامًا عن الإنتاج:
 - مشروع compose مستقل (`COMPOSE_PROJECT_NAME=fleet-staging`)، فلها حاويات وشبكة وقاعدة بيانات (volume) وأسرار خاصة بها.
 - منافذ 3200 و3201، وأسماء `fleet-staging-api` و`fleet-staging-web` على شبكة nginx، وكتل nginx وشهادة باسم `fleet-staging`.
 - لا تصلها أسرار SMS الخاصة بالإنتاج.
-- إعداداتها من متغير GitHub ‏`STAGING_ENV`، وفيه على الأقل `APP_DOMAIN` و`API_DOMAIN` (مثل staging.q8hub.com و staging-api.q8hub.com، مع سجلّي DNS)، ثم إعدادات الخادم المشترك نفسها.
+- إعداداتها: إعدادات الخادم المشترك من `SERVER_ENV` (بلا النطاقات وCORS والنسخ الخارجية وSMS)، والنطاقان افتراضيًا `staging.<النطاق>` و`staging-api.<النطاق>` (يحتاجان سجلّي A إلى عنوان الخادم)، ومتغير GitHub الاختياري `STAGING_ENV` يغيّر أي سطر.
+- أول نشر لها: deploy-runner مع `target: staging` و`proxy_setup` مفعّل، لإضافة نطاقيها إلى nginx وإصدار شهادتها.
 - لا تُنسخ إليها بيانات الإنتاج، لأن فيها مواقع وبيانات عملاء.
 
 ## خادم مشترك فيه nginx موجود (مثل خادم Hostinger الحالي)
