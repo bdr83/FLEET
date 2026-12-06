@@ -14,7 +14,7 @@
 | `npm audit --omit=dev` (API والويب) | 0 ثغرات معروفة |
 | اختبارات Dart (تطبيق السائق) | 42 في المستودع، لم تُشغّل هنا (Flutter غير مثبت في الحاوية، تعمل في CI) |
 | اختبارات الأجهزة الحقيقية (Android/iOS، الخلفية، البطارية) | **NOT VERIFIED** |
-| استعادة نسخة احتياطية في بيئة معزولة | **NOT VERIFIED** (السكربتات موجودة: `deploy/backup.sh`, `deploy/restore.sh`) |
+| استعادة نسخة احتياطية في بيئة معزولة | **PASS** في CI ومحليًا (الدفعة 13: `db/restore-check.sh`، `deploy/restore-drill.sh`)؛ على الخادم NOT VERIFIED حتى تشغيل workflow ‏restore-drill |
 
 ## 2. المكونات
 

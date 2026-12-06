@@ -7,7 +7,8 @@
 #            ACME_WEBROOT_IN (المسار نفسه داخل حاوية nginx)
 set -euo pipefail
 : "${APP_DOMAIN:?}" "${API_DOMAIN:?}" "${NGINX_CONTAINER:?}" "${NGINX_CONF:?}" "${ACME_WEBROOT:?}" "${ACME_WEBROOT_IN:?}"
-CERT=fleet-q8hub
+P=${EDGE_PREFIX:-fleet}   # fleet = الإنتاج؛ fleet-staging = بيئة الاختبار بكتلها وشهادتها وأسماء حاوياتها
+CERT=$P-q8hub
 LIVE=/etc/letsencrypt/live/$CERT
 V6=""; grep -q "listen \[::\]" "$NGINX_CONF" && V6=1   # IPv6 only if the existing config already uses it
 backup="$NGINX_CONF.bak-fleet-$(date -u +%Y%m%dT%H%M%SZ)"
@@ -15,7 +16,7 @@ cp -a "$NGINX_CONF" "$backup"
 echo "backup: $backup"
 
 block80() { cat <<NG
-# fleet-begin (أُضيف آليًا بواسطة FLEET deploy/nginx-shared.sh؛ لا تعدّل بين العلامتين)
+# $P-begin (أُضيف آليًا بواسطة FLEET deploy/nginx-shared.sh؛ لا تعدّل بين العلامتين)
 server {
     listen 80;
 $( [ -n "$V6" ] && echo '    listen [::]:80;')
@@ -35,7 +36,7 @@ $( [ -n "$V6" ] && echo '    listen [::]:443 ssl;')
     ssl_certificate_key $LIVE/privkey.pem;
     add_header Strict-Transport-Security "max-age=31536000" always;
     location / {
-        set \$fleet_web http://fleet-web:3001;
+        set \$fleet_web http://$P-web:3001;
         resolver 127.0.0.11 valid=30s;
         proxy_pass \$fleet_web;
         proxy_http_version 1.1;
@@ -54,7 +55,7 @@ $( [ -n "$V6" ] && echo '    listen [::]:443 ssl;')
     add_header Strict-Transport-Security "max-age=31536000" always;
     client_max_body_size 10m;
     location / {
-        set \$fleet_api http://fleet-api:3000;
+        set \$fleet_api http://$P-api:3000;
         resolver 127.0.0.11 valid=30s;
         proxy_pass \$fleet_api;
         proxy_http_version 1.1;
@@ -67,8 +68,8 @@ NG
 }
 write() { # replace the fleet block (or append) with the given content
   local tmp; tmp=$(mktemp)
-  awk '/^# fleet-begin/{skip=1} !skip{print} /^# fleet-end/{skip=0}' "$NGINX_CONF" > "$tmp"
-  { cat "$tmp"; printf '\n'; cat; echo "# fleet-end"; } > "$NGINX_CONF.new"
+  awk -v b="# $P-begin" -v e="# $P-end" '$0 == b || index($0, b" ") == 1 {skip=1} !skip{print} $0 == e {skip=0}' "$NGINX_CONF" > "$tmp"
+  { cat "$tmp"; printf '\n'; cat; echo "# $P-end"; } > "$NGINX_CONF.new"
   cat "$NGINX_CONF.new" > "$NGINX_CONF"   # keep the inode: the file is bind-mounted into the container
   rm -f "$tmp" "$NGINX_CONF.new"
 }

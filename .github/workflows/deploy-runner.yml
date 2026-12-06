@@ -12,6 +12,11 @@ on:
         description: إضافة النطاقين إلى nginx الموجود على الخادم المشترك (أول مرة)
         type: boolean
         default: false
+      target:
+        description: البيئة (staging منفصلة تمامًا عن الإنتاج، بقاعدة وحاويات ومنافذ خاصة بها)
+        type: choice
+        options: [production, staging]
+        default: production
 permissions:
   contents: read
   packages: read
@@ -23,26 +28,32 @@ jobs:
       - uses: actions/checkout@v4
       - name: Settings and files
         env:
-          SERVER_ENV: ${{ vars.SERVER_ENV }}
+          TARGET: ${{ inputs.target || 'production' }}
+          SERVER_ENV: ${{ inputs.target == 'staging' && vars.STAGING_ENV || vars.SERVER_ENV }}
           SMS_HTTP_URL: ${{ secrets.SMS_HTTP_URL }}
           SMS_HTTP_HEADERS: ${{ secrets.SMS_HTTP_HEADERS }}
           SMS_HTTP_BODY: ${{ secrets.SMS_HTTP_BODY }}
           SMTP_URL: ${{ secrets.SMTP_URL }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
         run: |
-          printf '%s\n' "$SERVER_ENV" | tr -d '\r' | grep -q '^APP_DOMAIN=' || { echo "SERVER_ENV must contain APP_DOMAIN and API_DOMAIN"; exit 1; }
-          mkdir -p /opt/fleet/deploy
+          printf '%s\n' "$SERVER_ENV" | tr -d '\r' | grep -q '^APP_DOMAIN=' || { echo "SERVER_ENV (or STAGING_ENV for staging) must contain APP_DOMAIN and API_DOMAIN"; exit 1; }
+          if [ "$TARGET" = staging ]; then dir=/opt/fleet-staging/deploy; else dir=/opt/fleet/deploy; fi
+          echo "DEPLOY_DIR=$dir" >> "$GITHUB_ENV"
+          mkdir -p "$dir"
           cp deploy/docker-compose.yml deploy/docker-compose.shared.yml deploy/Caddyfile deploy/.env.example \
-             deploy/backup.sh deploy/restore.sh deploy/update.sh deploy/remote.sh deploy/nginx-shared.sh /opt/fleet/deploy/
+             deploy/backup.sh deploy/restore.sh deploy/restore-drill.sh deploy/update.sh deploy/remote.sh deploy/nginx-shared.sh \
+             db/restore-check.sh "$dir/"
           umask 077
           {
+            # staging: its own compose project (containers, network, database volume), ports and labels; STAGING_ENV can override
+            if [ "$TARGET" = staging ]; then printf '%s\n' COMPOSE_PROJECT_NAME=fleet-staging EDGE_PREFIX=fleet-staging API_PORT=3200 WEB_PORT=3201 APP_ENV=staging; fi
             printf '%s\n' "$SERVER_ENV" | tr -d '\r' | grep -E '^[A-Z_][A-Z0-9_]*=' || true
-            if [ -n "$SMS_HTTP_URL" ]; then echo "SMS_PROVIDER=http"; echo "SMS_HTTP_URL=$SMS_HTTP_URL"; fi
+            if [ -n "$SMS_HTTP_URL" ] && [ "$TARGET" = production ]; then echo "SMS_PROVIDER=http"; echo "SMS_HTTP_URL=$SMS_HTTP_URL"; fi
             echo "SMS_HTTP_HEADERS=$SMS_HTTP_HEADERS"; echo "SMS_HTTP_BODY=$SMS_HTTP_BODY"; echo "SMTP_URL=$SMTP_URL"; echo "SMTP_PASS=$SMTP_PASS"
-          } > /opt/fleet/deploy/config.env
+          } > "$dir/config.env"
       - name: Pull and start
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd /opt/fleet/deploy
+          cd "$DEPLOY_DIR"
           printf '%s\n' "$TOKEN" | GHCR_USER='${{ github.actor }}' TAG='${{ inputs.tag }}' PROXY_SETUP='${{ inputs.proxy_setup && '1' || '0' }}' bash ./remote.sh

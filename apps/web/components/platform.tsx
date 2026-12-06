@@ -29,15 +29,16 @@ function keyDate(c: Pick<Company, 'status' | 'trial_ends_at' | 'current_period_e
 
 /** Batch 12: the platform owner's panel. Shown only to platform administrators (the API refuses everyone else). */
 export function PlatformView() {
-  const [tab, setTab] = useState<'companies' | 'plans' | 'events'>('companies');
+  const [tab, setTab] = useState<'companies' | 'plans' | 'events' | 'system'>('companies');
   return (
     <div className="page stack">
       <div className="page-head"><h1>لوحة المنصة</h1></div>
       <p className="muted" style={{ margin: 0 }}>إدارة اشتراكات الشركات. بوابة دفع الاشتراكات غير مفعّلة بعد، فالدفعات تُسجَّل يدويًا. الإيقاف يمنع الدخول فقط ولا يحذف أي بيانات.</p>
-      <Tabs tabs={[['companies', 'الشركات'], ['plans', 'الخطط والحدود'], ['events', 'سجل المنصة']]} value={tab} onChange={setTab} />
+      <Tabs tabs={[['companies', 'الشركات'], ['plans', 'الخطط والحدود'], ['events', 'سجل المنصة'], ['system', 'حالة النظام']]} value={tab} onChange={setTab} />
       {tab === 'companies' && <Companies />}
       {tab === 'plans' && <Plans />}
       {tab === 'events' && <Events />}
+      {tab === 'system' && <SystemHealth />}
     </div>
   );
 }
@@ -245,5 +246,49 @@ function PlanModal({ plan, onClose, onDone }: { plan?: Plan; onClose: () => void
         <div className="row"><button className="primary" disabled={act.busy}>حفظ</button><button type="button" onClick={onClose}>رجوع</button></div>
       </form>
     </Modal>
+  );
+}
+
+interface System {
+  version: string; environment: string; uptime_s: number; memory_mb: number; pool: { total: number; idle: number; waiting: number };
+  database: { size_mb: number; time: string }; jobs: { name: string; last_run: string | null; last_ok: string | null; failures: number; last_error: string | null }[];
+  errors: Record<string, number>; metrics_enabled: boolean; error_tracking: 'sentry' | 'logs_only';
+}
+const JOB_NAME: Record<string, string> = {
+  subscriptions: 'مواعيد الاشتراكات', staffing_horizon: 'أفق ورديات التوريد', location_partitions: 'أقسام بيانات المواقع', offline_alerts: 'تنبيهات انقطاع الأجهزة',
+};
+const upFor = (s: number) => (s >= 86400 ? `${Math.floor(s / 86400)} يوم` : s >= 3600 ? `${Math.floor(s / 3600)} ساعة` : `${Math.floor(s / 60)} دقيقة`);
+
+/** Batch 13: is the API healthy, are its background jobs running, and is monitoring switched on. */
+function SystemHealth() {
+  const s = useLoad(() => api<System>('/platform/system'));
+  const d = s.data;
+  const errs = d ? Object.values(d.errors).reduce((a, b) => a + b, 0) : 0;
+  return (
+    <section className="card stack" data-testid="system">
+      <ErrorBox error={s.error} />
+      {d && (
+        <>
+          <div className="grid g4">
+            <Kpi label="الإصدار" value={<span className="num">{d.version}</span>} />
+            <Kpi label="يعمل منذ" value={upFor(d.uptime_s)} />
+            <Kpi label="أخطاء الخادم منذ التشغيل" value={errs} tone={errs ? 'danger' : undefined} />
+            <Kpi label="حجم قاعدة البيانات" value={<span className="num">{d.database.size_mb} MB</span>} />
+          </div>
+          <p className="muted" style={{ margin: 0 }}>
+            الذاكرة <span className="num">{d.memory_mb} MB</span> · اتصالات قاعدة البيانات <span className="num">{d.pool.total}</span> (المنتظرة <span className="num">{d.pool.waiting}</span>) ·
+            المقاييس {d.metrics_enabled ? 'مفعّلة' : 'غير مفعّلة'} · تتبع الأخطاء {d.error_tracking === 'sentry' ? 'مفعّل' : 'في السجل فقط (لا DSN)'}
+          </p>
+          <h3>المهام الخلفية</h3>
+          {d.jobs.length === 0 ? <Empty>لم تعمل أي مهمة منذ التشغيل</Empty> : (
+            <div className="tbl-wrap"><table data-testid="jobs"><thead><tr><th>المهمة</th><th>آخر تشغيل</th><th>آخر نجاح</th><th>مرات الفشل</th><th>آخر خطأ</th></tr></thead>
+              <tbody>{d.jobs.map((j) => <tr key={j.name}><td>{JOB_NAME[j.name] ?? j.name}</td><td className="num">{j.last_run ? dt(j.last_run) : '—'}</td>
+                <td className="num">{j.last_ok ? dt(j.last_ok) : '—'}</td><td className="num">{j.failures ? <span className="badge t-danger">{j.failures}</span> : 0}</td>
+                <td className="num" translate="no">{j.last_error ?? '—'}</td></tr>)}</tbody></table></div>
+          )}
+          <p className="muted" style={{ margin: 0 }}>النسخ الاحتياطي وتجربة الاستعادة تعملان على الخادم نفسه وتُسجَّلان في backups/backup.log و backups/restore-drill.log.</p>
+        </>
+      )}
+    </section>
   );
 }

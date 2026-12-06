@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { DbService } from '../db/db.service';
+import { markJob } from '../common/observability';
 
 const EVERY_MS = 6 * 3_600_000;
 const LOCK_KEY = 7_340_001; // one instance at a time when several API replicas run
@@ -36,8 +37,9 @@ export class MaintenanceService implements OnModuleInit, OnModuleDestroy {
         await c.query('SELECT geo.maintain_location_partitions(7, $1)', [days]);
         await c.query('SELECT geo.maintain_telemetry_partitions(7, $1)', [days]);
         return true;
-      });
+      }).then((r) => { markJob('location_partitions', true); return r; });
     } catch (e) {
+      markJob('location_partitions', false, e);
       this.log.error(`location partition maintenance failed: ${(e as Error).message}`);
       return false;
     }

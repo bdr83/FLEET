@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { AuthContext } from '../../auth/auth.guard';
 import { DbService } from '../../db/db.service';
+import { markJob } from '../../common/observability';
 import { generateShifts } from './staffing.controller';
 
 const EVERY_MS = 6 * 3_600_000;
@@ -20,7 +21,7 @@ export class StaffingHorizonService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (process.env.MAINTENANCE_DISABLED === '1') return;
-    const tick = () => void this.run().catch((e) => this.log.error(`horizon: ${(e as Error).message}`));
+    const tick = () => void this.run().then(() => markJob('staffing_horizon', true)).catch((e) => { markJob('staffing_horizon', false, e); this.log.error(`horizon: ${(e as Error).message}`); });
     tick();
     this.timer = setInterval(tick, EVERY_MS);
     this.timer.unref();

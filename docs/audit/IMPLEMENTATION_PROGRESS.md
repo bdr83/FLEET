@@ -104,6 +104,21 @@
 
 **التراجع**: إيقاف الخدمة (إزالة ملف التعريف). لا بيانات خاصة بها.
 
+## 2026-12-06 — الدفعة 13: التشغيل (النسخ، تجربة الاستعادة، المراقبة، staging)
+
+**ما تغيّر**
+- `deploy/backup.sh`: تشفير اختياري (AES-256/PBKDF2)، وبصمة sha256، ورفض النسخة الفارغة أو المقطوعة، ورفع خارج الخادم إلى تخزين متوافق مع S3 للنسخ المشفرة فقط. `restore.sh` يقبل `.enc` ويتحقق من المفتاح قبل حذف أي شيء.
+- `db/restore-check.sh` (15 فحصًا، ويرفض قاعدة غير فارغة) و`deploy/restore-drill.sh` (حاوية مؤقتة `--network none`) وworkflow ‏`restore-drill` (يدوي). خطوة جديدة في CI.
+- API: `common/observability.ts` (X-Request-Id، عدّادات Prometheus بنمط المسار، آخر تشغيل للمهام)، `common/error-report.ts` (سطر JSON، وSentry envelope عند ضبط `SENTRY_DSN`، مع حذف الأرقام والبريد)، `/health/ready`، `/v1/metrics` (`METRICS_TOKEN`)، `/v1/platform/system`.
+- الويب: تبويب «حالة النظام» في لوحة المنصة.
+- staging: خيار `target` في deploy-runner، و`EDGE_PREFIX` لأسماء الشبكة وكتل nginx والشهادة. إصلاح: سطر cron لكل بيئة.
+
+**الاختبارات**: `observability.spec` (3)، `observability.e2e` (3)، وفحص جديد في `platform.e2e`. API كامل 92 ملفًا، 0 FAIL. DB 129/129. تجربة الاستعادة محليًا: نسخة مشفرة 6 MB ← حاوية بلا شبكة ← PASS في 4 ثوانٍ. backup.sh مع التشفير والرفع إلى خادم S3 محلي PASS، ورفض رفع النسخة غير المشفرة PASS. awk كتل nginx: كتلة staging لا تمس كتلة الإنتاج. متصفح `platform.mjs` (10) و`platform_en.mjs` و`smoke` PASS.
+
+**BLOCKED**: حساب تخزين خارجي، DSN لـ Sentry/GlitchTip، سجلّا DNS لـ staging. **NOT VERIFIED**: كل ما سبق على الخادم الفعلي (لا نشر دون موافقة).
+
+**التراجع**: إعادة نشر الصور السابقة. لا ترحيل في هذه الدفعة. المتغيرات الجديدة كلها اختيارية وفارغة افتراضيًا، فالسلوك لا يتغير حتى تُضبط.
+
 ## 2026-12-06 — الدفعة 12: SaaS (الخطط والحدود وفترات السماح ولوحة مالك المنصة)
 
 **ما تغيّر**

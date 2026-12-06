@@ -17,7 +17,7 @@ import { auth, createApp, hasDb, onboard } from './helpers';
   });
   afterAll(async () => app?.close());
 
-  it('health works without a token', () => request(app.getHttpServer()).get('/health').expect(200, { status: 'ok' }));
+  it('health works without a token', async () => expect((await request(app.getHttpServer()).get('/health').expect(200)).body).toMatchObject({ status: 'ok' }));
   it('401 without a token', () => request(app.getHttpServer()).get('/v1/tasks').expect(401));
   it('A does not see B tasks', async () => {
     const r = await request(app.getHttpServer()).get('/v1/tasks').set(auth(A.access_token)).expect(200);
