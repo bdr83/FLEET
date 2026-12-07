@@ -1,5 +1,5 @@
 name: fleet_driver
-description: "A new Flutter project."
+description: "Q8Hub driver app: tasks, shifts and proof of delivery for field teams."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -28,3 +28,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/logo.png
+  fonts:
+    - family: IBM Plex Sans Arabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
