@@ -4131,4 +4131,8 @@ const Map<String, String> en = {
   'ستحتاج للدخول مرة أخرى لاستلام المهام.': 'You will need to sign in again to receive tasks.',
   'سجّل الدخول لاستلام مهامك اليوم': 'Sign in to get today\'s tasks',
   'لا يوجد اتصال. تُحفظ أعمالك على الجهاز وتُرسل تلقائيًا': 'No connection. Your work is saved on the device and sent automatically',
+  'مهام اليوم': 'Today\'s tasks',
+  'تحصيل عند التسليم': 'Collect on delivery',
+  'بلا تحصيل': 'Nothing to collect',
+  'عند الاستلام': 'At pickup',
 };

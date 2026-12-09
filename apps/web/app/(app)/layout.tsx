@@ -145,7 +145,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <MeContext.Provider value={me}>
       <div className="shell">
         <aside className={`side ${open ? 'open' : ''}`} aria-label="القائمة">
-          <div className="brand">إدارة الأساطيل</div>
+          <div className="brand"><span className="brand-mark" aria-hidden="true" /><div><div className="brand-name">Q8HUB</div><div className="brand-sub">إدارة الأساطيل</div></div></div>
           <nav className="nav">
             {portalOnly ? <Link href="/portal" className="on">طلباتي</Link> : nav.map((n, i) => n.sec
               ? <div className="sec" key={i}>{n.sec}</div>

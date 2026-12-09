@@ -8,7 +8,7 @@ import 'theme.dart';
   final dark = Theme.of(context).brightness == Brightness.dark;
   Color mix(Color c) => dark ? c.withValues(alpha: .22) : c.withValues(alpha: .12);
   return switch (status) {
-    'in_progress' => (bg: mix(brand), fg: dark ? const Color(0xFF7DD3E8) : brandDeep),
+    'in_progress' => (bg: mix(brand), fg: dark ? const Color(0xFFD9DBFF) : brandDeep),
     'accepted' => (bg: mix(const Color(0xFF16A34A)), fg: dark ? const Color(0xFF86EFAC) : const Color(0xFF166534)),
     'failed' => (bg: mix(const Color(0xFFDC2626)), fg: dark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B)),
     'completed' => (bg: mix(const Color(0xFF64748B)), fg: dark ? const Color(0xFFCBD5E1) : const Color(0xFF334155)),
@@ -61,9 +61,9 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
+        padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
         child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w500, fontSize: 19))),
           ?trailing,
         ]),
       );
@@ -104,3 +104,110 @@ class EmptyState extends StatelessWidget {
     );
   }
 }
+
+
+/// Pickup → destination on one line, the way a dispatcher draws it: a dark dot, a dashed leg, the vehicle, a blue leg, a blue dot.
+class RouteLine extends StatelessWidget {
+  const RouteLine({super.key, this.from, required this.to, this.fromNote, this.toNote, this.icon = Icons.local_shipping_outlined});
+  final String? from, fromNote, toNote;
+  final String to;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    Widget end(String? place, String? note, CrossAxisAlignment a) => ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 120),
+          child: Column(crossAxisAlignment: a, children: [
+            if (place != null) DataText(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+            if (note != null) Text(note, style: text.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+          ]),
+        );
+    Widget dot(Color c) => Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle));
+    return Row(children: [
+      if (from != null) ...[end(from, fromNote, CrossAxisAlignment.start), const SizedBox(width: 10)],
+      dot(cs.onSurface),
+      const SizedBox(width: 4),
+      Expanded(child: CustomPaint(size: const Size(double.infinity, 2), painter: _Dashes(cs.outlineVariant.withValues(alpha: 1), dark: Theme.of(context).brightness == Brightness.dark))),
+      Container(
+        width: 32, height: 32,
+        decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
+        child: Icon(icon, size: 17, color: cs.primary),
+      ),
+      Expanded(child: Container(height: 2, color: cs.primary)),
+      const SizedBox(width: 4),
+      dot(cs.primary),
+      const SizedBox(width: 10),
+      end(to, toNote, CrossAxisAlignment.end),
+    ]);
+  }
+}
+
+class _Dashes extends CustomPainter {
+  _Dashes(this.color, {required this.dark});
+  final Color color;
+  final bool dark;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = dark ? const Color(0xFF4A5060) : const Color(0xFFC3C7D0)
+      ..strokeWidth = 2;
+    for (double x = 0; x < size.width; x += 7) {
+      canvas.drawLine(Offset(x, size.height / 2), Offset(x + 4, size.height / 2), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Dashes old) => old.color != color || old.dark != dark;
+}
+
+/// Stage-by-stage progress of a task: filled dots for what is done, a ring for where the driver is now.
+class StageSteps extends StatelessWidget {
+  const StageSteps({super.key, required this.labels, required this.current});
+  final List<String> labels;
+  final int current;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < labels.length; i++)
+        Expanded(
+          child: Column(children: [
+            Row(children: [
+              Expanded(child: Container(height: 2, color: i == 0 ? Colors.transparent : (i <= current ? cs.primary : cs.outlineVariant))),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                width: 22, height: 22,
+                decoration: BoxDecoration(
+                  color: i < current ? cs.primary : cs.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: i <= current ? cs.primary : cs.outlineVariant, width: i == current ? 6 : 2),
+                ),
+                child: i < current ? Icon(Icons.check, size: 13, color: cs.onPrimary) : null,
+              ),
+              Expanded(child: Container(height: 2, color: i == labels.length - 1 ? Colors.transparent : (i < current ? cs.primary : cs.outlineVariant))),
+            ]),
+            const SizedBox(height: 6),
+            Text(labels[i], textAlign: TextAlign.center, maxLines: 2,
+                style: TextStyle(fontSize: 11.5, height: 1.25, fontWeight: i == current ? FontWeight.w600 : FontWeight.w400, color: i <= current ? cs.onSurface : cs.onSurfaceVariant)),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// Where a trip starts and ends, short enough for a route line (the area when the address has one).
+String? fromPlace(DriverTask t) => (t.pickup?['area'] as String?) ?? (t.isFreight && t.pickupLine.isNotEmpty ? t.pickupLine.split('،').first : null);
+String toPlace(DriverTask t) => (t.dropoff?['area'] as String?) ?? (t.address.isEmpty ? '—' : t.address.split('،').first);
+
+/// Delivery progress for [StageSteps]: the index of the next step to do (5 when the driver is at the recipient).
+const deliverySteps = ['مقبولة', 'عند الاستلام', 'استلمت', 'في الطريق', 'عند المستلم'];
+int deliveryStep(DriverTask t) => switch ((t.status, t.stage)) {
+      ('assigned', _) => 0,
+      ('accepted', null) => 1,
+      ('accepted', 'at_pickup') => 2,
+      ('accepted', _) => 3,
+      ('in_progress', 'at_dropoff') => 5,
+      ('in_progress', _) => 4,
+      _ => 5,
+    };
