@@ -1,0 +1,12 @@
+{
+  "appVersion": "0.1.0 (API 0.1.0 · Web 0.1.0 · Driver app 0.1.0+1)",
+  "guideVersion": "1.0",
+  "updated": "2026-12-09",
+  "commit": "main @ 34388ad",
+  "ar": { "product": "Q8HUB · منصة إدارة الأساطيل والعمليات الميدانية", "title": "دليل الاستخدام المصوّر والتوثيق الوظيفي", "subtitle": "لوحة المكتب (الويب) · تطبيق السائق (iOS وAndroid) · بوابة العميل · لوحة المنصة",
+    "versionLabel": "إصدار التطبيق", "guideLabel": "إصدار الدليل", "updatedLabel": "آخر تحديث", "sourceLabel": "الكود الموثّق", "envLabel": "الصور حقيقية من المنصة على بيئة محلية ببيانات عرض آمنة",
+    "search": "ابحث في الدليل…", "noResults": "لا نتائج", "toc": "الفهرس", "quick": "دليل البدء السريع" },
+  "en": { "product": "Q8HUB · Fleet and field operations platform", "title": "Illustrated User Guide and Functional Documentation", "subtitle": "Office dashboard (web) · Driver app (iOS and Android) · Customer portal · Platform console",
+    "versionLabel": "App version", "guideLabel": "Guide version", "updatedLabel": "Last updated", "sourceLabel": "Code documented", "envLabel": "Real screenshots from the platform on a local environment with safe demo data",
+    "search": "Search the guide…", "noResults": "No results", "toc": "Contents", "quick": "Quick Start Guide" }
+}

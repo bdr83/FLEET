@@ -1,0 +1,659 @@
+{
+ "S-001": {
+  "name": "login",
+  "title": "Fleet management",
+  "url": "/login",
+  "nav": [],
+  "header": null,
+  "buttons": [
+   "Sign in",
+   "New account",
+   "Forgot password"
+  ],
+  "fields": [
+   "Email",
+   "Password"
+  ],
+  "text": "Fleet management\nEnglish\n/\nالعربية\nEmail\nPassword\nSign in\nNew account\nForgot password",
+  "file": "S-001.png",
+  "markers": []
+ },
+ "S-002": {
+  "name": "login-error",
+  "title": "Fleet management",
+  "url": "/login",
+  "nav": [],
+  "header": null,
+  "buttons": [
+   "Sign in",
+   "New account",
+   "Forgot password"
+  ],
+  "fields": [
+   "Email",
+   "Password"
+  ],
+  "text": "Fleet management\nEnglish\n/\nالعربية\nWrong email or password\nEmail\nPassword\nSign in\nNew account\nForgot password",
+  "file": "S-002.png",
+  "markers": []
+ },
+ "S-003": {
+  "name": "register",
+  "title": "Fleet management",
+  "url": "/login",
+  "nav": [],
+  "header": null,
+  "buttons": [
+   "Create the account",
+   "I have an account"
+  ],
+  "fields": [
+   "Name",
+   "Email",
+   "Password (8 characters at least)"
+  ],
+  "text": "Fleet management\nEnglish\n/\nالعربية\nWrong email or password\nNew account\nName\nEmail\nPassword\n(8 characters at least)\nCreate the account\nI have an account",
+  "file": "S-003.png",
+  "markers": []
+ },
+ "S-004": {
+  "name": "forgot",
+  "title": "Fleet management",
+  "url": "/login",
+  "nav": [],
+  "header": null,
+  "buttons": [
+   "Send the recovery link",
+   "Back"
+  ],
+  "fields": [
+   "Email"
+  ],
+  "text": "Fleet management\nEnglish\n/\nالعربية\nPassword recovery\nEmail\nSend the recovery link\nBack",
+  "file": "S-004.png",
+  "markers": []
+ },
+ "S-005": {
+  "name": "reset",
+  "title": "New password",
+  "url": "/login/reset?token=invalid-demo-token",
+  "nav": [],
+  "header": null,
+  "buttons": [
+   "Save and sign in"
+  ],
+  "fields": [
+   "New password (8 characters at least)"
+  ],
+  "text": "New password\nNew password\n(8 characters at least)\nSave and sign in",
+  "file": "S-005.png",
+  "markers": []
+ },
+ "S-006": {
+  "name": "redirect-to-login",
+  "title": "Fleet management",
+  "url": "/login?next=%2Ftasks",
+  "nav": [],
+  "header": null,
+  "buttons": [
+   "Sign in",
+   "New account",
+   "Forgot password"
+  ],
+  "fields": [
+   "Email",
+   "Password"
+  ],
+  "text": "Fleet management\nEnglish\n/\nالعربية\nEmail\nPassword\nSign in\nNew account\nForgot password",
+  "file": "S-006.png",
+  "markers": []
+ },
+ "S-007": {
+  "error": "page.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('button:has-text(\"الدخول برقم الجوال\"), button:has-text(\"phone\")')\u001b[22m\n"
+ },
+ "S-008": {
+  "name": "pick-company",
+  "title": "Fleet management",
+  "url": "/login",
+  "nav": [],
+  "header": null,
+  "buttons": [
+   "Create the company (free trial)"
+  ],
+  "fields": [
+   "Company name",
+   "Order delivery and couriers Delivery orders, recipient tracking, COD, commissions",
+   "Driver and courier supply Assigning drivers to customers, attendance, timesheets",
+   "Ready-mix concrete Pour orders, mixers, tickets, waiting",
+   "In-house company fleet Employee vehicle requests, approval, cost per kilometre",
+   "Daily distribution (factories, restaurants, retail) Distribution routes, returns, cash settlement",
+   "Road freight Trial Transport orders, trucks and trailers, subcontracted carriers, trip profit",
+   "Food distribution and cold chain Trial Chilled and frozen routes, delivery windows, temperature readings, damage and expiry",
+   "Courier and express Trial Waybills and stations, barcode scanning, delivery attempts, return to sender",
+   "Furniture moving Trial Moving orders with a survey and item list, a quote and deposit, a truck and crew for moving day, damage claims and ratings",
+   "Containers and ports Trial Import and export containers between the port, the yard and the customer, container number confirmation, gate receipt, storage and detention monitoring",
+   "Warehousing and storage Trial Storage locations, receiving and issuing, first expiry first out, stock counts, storage for customers",
+   "E-commerce shipping Trial Stores send their orders with an API key or a file, tracking for the store, returns, COD statement",
+   "Staff transport Trial Fixed lines with stops and times, daily trips, rider boarding records, a report per customer",
+   "Taxi and limousine Trial Immediate and advance bookings and airport trips, car classes and fares, arrival, pickup and drop-off with kilometres, company accounts and driver cash",
+   "Tour buses and charter Trial Group trips for travel agencies, schools and companies, one or more buses with their driver for the whole trip, itinerary and passenger manifest for border trips, passenger counts and odometer both ways",
+   "Heavy equipment rental Trial Rental with or without an operator, booked work days, hour meter, daily minimum, hours approval",
+   "Car rental Trial Bookings and rental contracts, pickup and return with odometer and fuel, kilometre, fuel and damage charges, delivery to the customer, traffic violations",
+   "Technical service Trial Service calls with priority and response time, technician visits, parts used, preventive maintenance",
+   "Waste collection and cleaning Trial Fixed collection lines for compactors, collection points with customer bins, daily rounds, recording each point collected or not with a reason, landfill weighbridge tickets and tonnes",
+   "Utilities: power, water and telecom Trial Field work orders with priority and response time, crews with a car and leader, dig permits, isolation and safety checklist, repair and road reinstatement, response and outage times",
+   "Security patrols Trial Customer sites and checkpoints with their codes, daily guard patrols, scan or skip with a reason, incident reports by severity, coverage and exceptions",
+   "Pest and rodent control Trial Pest control orders for homes, restaurants and facilities, a pesticide log with registration numbers, technician licence, quantities used and no-entry time, warranty and revisits, periodic contracts",
+   "Landscaping and maintenance Trial Garden maintenance contracts for villas and compounds, contracted services and visit days, daily crew leader visits, services done and not done with a reason, irrigation network checks and faults, green waste",
+   "Water, diesel and fuel tankers Needs approval Water and diesel delivery orders by the litre, water and fuel tankers with their capacities, litres filled and unloaded, losses, standing orders",
+   "School transport Needs approval Morning and afternoon lines, students and guardians, an attendant, boarding, drop-off and child handover, absence notices, alert for a student left on the bus",
+   "Oil and gas services Needs approval Journey plans to field sites approved by the journey manager, mandatory driver and vehicle documents per site (H2S and permits), vehicle inspection before departure, periodic check-ins and a late alarm",
+   "Cranes and lifting Needs approval A load chart per crane, lift plans with utilisation, approval of critical lifts, inspection, operator and rigger certificates, wind limit at execution"
+  ],
+  "text": "Fleet management\nEnglish\n/\nالعربية\nChoose the company\nعرض: In-house company fleet\nOwner\nعرض: Utility works\nOwner\nعرض: Courier\nOwner\nعرض: Taxi and limousine\nOwner\nعرض: Daily distribution\nOwner\nعرض: Delivery\nOwner\nعرض: Containers and ports\nOwner\nعرض: Security patrols\nOwner\nعرض: Ready-mix concrete\nOwner\nعرض: الرافعات والرفع\nOwner\nعرض: Technical service\nOwner\nعرض: النقل البري\nOwner\nعرض: النقل السياحي\nOwner\nعرض: النقل المبرد\nOwner\nعرض: School transport\nOwner\nعرض: Car rental\nOwner\nعرض: Heavy equipment rental\nOwner\nعرض: تنسيق الحدائق\nOwner\nعرض: Driver supply\nOwner\nعرض: Waste collection\nOwner\nعرض: Oil",
+  "file": "S-008.png",
+  "markers": []
+ },
+ "S-010": {
+  "name": "platform-admin",
+  "role": "platform_admin",
+  "title": "Platform panel",
+  "url": "/platform",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings",
+   "Platform panel"
+  ],
+  "header": "إدارة المنصة (عرض) Trial Supervisor Platform · Owner English / العربية Sign out",
+  "buttons": [
+   "Companies",
+   "Plans and limits",
+   "Platform log",
+   "System health",
+   "إدارة المنصة (عرض)",
+   "Platform EN",
+   "Company Customer 3148304",
+   "مشغّل المنصة",
+   "نظافة تجريبية",
+   "مخازن الخليج التجريبية",
+   "مقاولات الشبكات التجريبية",
+   "رحلات النوخذة التجريبية",
+   "تاكسي الطلب التجريبية",
+   "الصهاريج التجريبية",
+   "شركة اختبار المتصفح",
+   "نقل العمال التجريبية",
+   "الصيانة الفنية التجريبية",
+   "خدمات النظافة",
+   "حراسات تجريبية",
+   "باصات المدارس التجريبية",
+   "تأجير السيارات التجريبية",
+   "مكافحة تجريبية",
+   "مصنع خرسانة",
+   "Technical service",
+   "خدمات الحقول التجريبية",
+   "نقل الأثاث التجريبية",
+   "حدائق تجريبية",
+   "شركة النفط الوطنية التجريبية",
+   "Car rental",
+   "شركة النقل البري التجريبية"
+  ],
+  "fields": [
+   "Search",
+   "Status All Trial Active Grace period Inactive Closed"
+  ],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nLive map\nFleet\nVehicles\nTracking devices\nVehicle alerts\nDrivers\nDocuments\nMaintenance\nExpenses\nCustomers and finance\nCustomers\nContracts\nInvoices\nReceivables\nAnalysis and setup\nReports\nSettings\nPlatform\nPlatform panel\nإدارة المنصة (عرض)\nTrial\nSupervisor Platform · Owner\nEnglish\n/\nالعربية\nSign out\nPlatform panel\n\nManage the companies' subscriptions. The subscription payment gateway is not set up yet, so payments are recorded by hand. Suspending only blocks sign-in and never deletes data..\n\nCompanies\nPlans and limits\nPlatform log\nSyst",
+  "file": "S-010.png",
+  "markers": []
+ },
+ "S-010-t1": {
+  "name": "platform-admin tab",
+  "tab": "Plans and limits",
+  "role": "platform_admin",
+  "title": "Platform panel",
+  "url": "/platform",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings",
+   "Platform panel"
+  ],
+  "header": "إدارة المنصة (عرض) Trial Supervisor Platform · Owner English / العربية Sign out",
+  "buttons": [
+   "Companies",
+   "Plans and limits",
+   "Platform log",
+   "System health",
+   "+ Plan",
+   "مركبة واحدة 3148304",
+   "Trial",
+   "Basic",
+   "Professional",
+   "Enterprise",
+   "Pilot programme"
+  ],
+  "fields": [],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nLive map\nFleet\nVehicles\nTracking devices\nVehicle alerts\nDrivers\nDocuments\nMaintenance\nExpenses\nCustomers and finance\nCustomers\nContracts\nInvoices\nReceivables\nAnalysis and setup\nReports\nSettings\nPlatform\nPlatform panel\nإدارة المنصة (عرض)\nTrial\nSupervisor Platform · Owner\nEnglish\n/\nالعربية\nSign out\nPlatform panel\n\nManage the companies' subscriptions. The subscription payment gateway is not set up yet, so payments are recorded by hand. Suspending only blocks sign-in and never deletes data..\n\nCompanies\nPlans and limits\nPlatform log\nSyst",
+  "file": "S-010-t1.png",
+  "markers": []
+ },
+ "S-010-t2": {
+  "name": "platform-admin tab",
+  "tab": "Platform log",
+  "role": "platform_admin",
+  "title": "Platform panel",
+  "url": "/platform",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings",
+   "Platform panel"
+  ],
+  "header": "إدارة المنصة (عرض) Trial Supervisor Platform · Owner English / العربية Sign out",
+  "buttons": [
+   "Companies",
+   "Plans and limits",
+   "Platform log",
+   "System health",
+   "Run the date check now"
+  ],
+  "fields": [],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nLive map\nFleet\nVehicles\nTracking devices\nVehicle alerts\nDrivers\nDocuments\nMaintenance\nExpenses\nCustomers and finance\nCustomers\nContracts\nInvoices\nReceivables\nAnalysis and setup\nReports\nSettings\nPlatform\nPlatform panel\nإدارة المنصة (عرض)\nTrial\nSupervisor Platform · Owner\nEnglish\n/\nالعربية\nSign out\nPlatform panel\n\nManage the companies' subscriptions. The subscription payment gateway is not set up yet, so payments are recorded by hand. Suspending only blocks sign-in and never deletes data..\n\nCompanies\nPlans and limits\nPlatform log\nSyst",
+  "file": "S-010-t2.png",
+  "markers": []
+ },
+ "S-010-t3": {
+  "name": "platform-admin tab",
+  "tab": "System health",
+  "role": "platform_admin",
+  "title": "Platform panel",
+  "url": "/platform",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings",
+   "Platform panel"
+  ],
+  "header": "إدارة المنصة (عرض) Trial Supervisor Platform · Owner English / العربية Sign out",
+  "buttons": [
+   "Companies",
+   "Plans and limits",
+   "Platform log",
+   "System health"
+  ],
+  "fields": [],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nLive map\nFleet\nVehicles\nTracking devices\nVehicle alerts\nDrivers\nDocuments\nMaintenance\nExpenses\nCustomers and finance\nCustomers\nContracts\nInvoices\nReceivables\nAnalysis and setup\nReports\nSettings\nPlatform\nPlatform panel\nإدارة المنصة (عرض)\nTrial\nSupervisor Platform · Owner\nEnglish\n/\nالعربية\nSign out\nPlatform panel\n\nManage the companies' subscriptions. The subscription payment gateway is not set up yet, so payments are recorded by hand. Suspending only blocks sign-in and never deletes data..\n\nCompanies\nPlans and limits\nPlatform log\nSyst",
+  "file": "S-010-t3.png",
+  "markers": []
+ },
+ "S-011": {
+  "name": "landing-dispatcher",
+  "role": "dispatcher",
+  "title": "Dispatch board",
+  "url": "/",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Reports",
+   "Settings"
+  ],
+  "header": "عرض: Delivery Trial موزّع العرض · Dispatcher English / العربية Sign out",
+  "buttons": [
+   "Refresh",
+   "Assign"
+  ],
+  "fields": [],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nLive map\nFleet\nVehicles\nTracking devices\nVehicle alerts\nDrivers\nDocuments\nMaintenance\nExpenses\nCustomers and finance\nCustomers\nContracts\nAnalysis and setup\nReports\nSettings\nعرض: Delivery\nTrial\nموزّع العرض · Dispatcher\nEnglish\n/\nالعربية\nSign out\nDispatch board\nRefresh\nNew task\nWaiting for assignment\n1\nIn progress\n3\nCompleted\n0\nFailed\n0\nDrivers on shift\n1 / 1\nWaiting for assignment (1)\nReference\tTime\tDetails\t\nD-16920-3\nDelivery\n\t—\tSupervisor, min 5, St 5, m 13 · مريم\tAssign\nDrivers\nDriver\tStatus\tVehicle\tOpen tasks\tLast seen\nناصر المطي",
+  "file": "S-011.png",
+  "markers": []
+ },
+ "S-012": {
+  "name": "landing-accountant",
+  "role": "accountant",
+  "title": "Dispatch board",
+  "url": "/",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "header": "عرض: Delivery Trial محاسب العرض · Accountant English / العربية Sign out",
+  "buttons": [
+   "Refresh"
+  ],
+  "fields": [],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nLive map\nFleet\nVehicles\nTracking devices\nVehicle alerts\nDrivers\nDocuments\nMaintenance\nExpenses\nCustomers and finance\nCustomers\nContracts\nInvoices\nReceivables\nAnalysis and setup\nReports\nSettings\nعرض: Delivery\nTrial\nمحاسب العرض · Accountant\nEnglish\n/\nالعربية\nSign out\nDispatch board\nRefresh\nWaiting for assignment\n1\nIn progress\n3\nCompleted\n0\nFailed\n0\nDrivers on shift\n1 / 1\nWaiting for assignment (1)\nReference\tTime\tDetails\t\nD-16920-3\nDelivery\n\t—\tSupervisor, min 5, St 5, m 13 · مريم\t\nDrivers\nDriver\tStatus\tVehicle\tOpen tasks\tLast seen\nناصر",
+  "file": "S-012.png",
+  "markers": []
+ },
+ "S-013": {
+  "name": "landing-branch_supervisor",
+  "role": "branch_supervisor",
+  "title": "Dispatch board",
+  "url": "/",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Settings"
+  ],
+  "header": "عرض: Delivery Trial مشرف فرع العرض · Branch supervisor English / العربية Sign out",
+  "buttons": [
+   "Refresh",
+   "Assign"
+  ],
+  "fields": [],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nLive map\nFleet\nVehicles\nTracking devices\nVehicle alerts\nDrivers\nDocuments\nMaintenance\nExpenses\nCustomers and finance\nCustomers\nContracts\nAnalysis and setup\nSettings\nعرض: Delivery\nTrial\nمشرف فرع العرض · Branch supervisor\nEnglish\n/\nالعربية\nSign out\nDispatch board\nRefresh\nNew task\nWaiting for assignment\n1\nIn progress\n3\nCompleted\n0\nFailed\n0\nDrivers on shift\n1 / 1\nWaiting for assignment (1)\nReference\tTime\tDetails\t\nD-16920-3\nDelivery\n\t—\tSupervisor, min 5, St 5, m 13 · مريم\tAssign\nDrivers\nDriver\tStatus\tVehicle\tOpen tasks\tLast seen\nناصر الم",
+  "file": "S-013.png",
+  "markers": []
+ },
+ "S-014": {
+  "name": "landing-expert",
+  "role": "expert",
+  "title": "Dispatch board",
+  "url": "/",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Settings"
+  ],
+  "header": "عرض: Delivery Trial خبير فني العرض · Technical expert English / العربية Sign out",
+  "buttons": [
+   "Refresh"
+  ],
+  "fields": [],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nAnalysis and setup\nSettings\nعرض: Delivery\nTrial\nخبير فني العرض · Technical expert\nEnglish\n/\nالعربية\nSign out\nDispatch board\nRefresh\nWaiting for assignment\n1\nIn progress\n3\nCompleted\n0\nFailed\n0\nDrivers on shift\n1 / 1\nWaiting for assignment (1)\nReference\tTime\tDetails\t\nD-16920-3\nDelivery\n\t—\tSupervisor, min 5, St 5, m 13 · مريم\t\nDrivers\nDriver\tStatus\tVehicle\tOpen tasks\tLast seen\nناصر المطيري\tOn shift\tDL-169200\t3\tby 10 min",
+  "file": "S-014.png",
+  "markers": []
+ },
+ "S-015": {
+  "name": "landing-customer",
+  "role": "customer",
+  "title": "متجر العطور",
+  "url": "/portal",
+  "nav": [
+   "My orders"
+  ],
+  "header": "متجر العطور · Customer English / العربية Sign out",
+  "buttons": [
+   "New request",
+   "Cancel"
+  ],
+  "fields": [],
+  "text": "Fleet management\nMy orders\nمتجر العطور · Customer\nEnglish\n/\nالعربية\nSign out\nمتجر العطور\nNew request\nReference\tType\tTime\tDetails\tStatus\tDriver\t\nD-16920-3\tDelivery\t—\tSupervisor, min 5, St 5, m 13 · مريم\tReady\t—\tCancel\nD-16920-2\tDelivery\t—\tالجابرية, min 4, St 5, m 12 · فهد\tAssigned\t—\t\nD-16920-1\tDelivery\t—\tحولي, min 3, St 5, m 11 · نورة\tAssigned\t—\t\nD-16920-0\tDelivery\t—\tالسالمية, min 2, St 5, m 10 · أحمد\tAssigned\t—\t",
+  "file": "S-015.png",
+  "markers": []
+ },
+ "S-015-m1": {
+  "name": "portal-new-request",
+  "role": "customer",
+  "title": "متجر العطور",
+  "url": "/portal",
+  "nav": [
+   "My orders"
+  ],
+  "header": "متجر العطور · Customer English / العربية Sign out",
+  "buttons": [
+   "New request",
+   "Cancel",
+   "✕",
+   "Send the request"
+  ],
+  "fields": [
+   "Type Delivery Road freight Ready-mix concrete Own-fleet distribution",
+   "Your reference",
+   "From",
+   "To",
+   "Delivery address",
+   "Recipient name",
+   "Recipient mobile"
+  ],
+  "text": "Fleet management\nMy orders\nمتجر العطور · Customer\nEnglish\n/\nالعربية\nSign out\nمتجر العطور\nNew request\nReference\tType\tTime\tDetails\tStatus\tDriver\t\nD-16920-3\tDelivery\t—\tSupervisor, min 5, St 5, m 13 · مريم\tReady\t—\tCancel\nD-16920-2\tDelivery\t—\tالجابرية, min 4, St 5, m 12 · فهد\tAssigned\t—\t\nD-16920-1\tDelivery\t—\tحولي, min 3, St 5, m 11 · نورة\tAssigned\t—\t\nD-16920-0\tDelivery\t—\tالسالمية, min 2, St 5, m 10 · أحمد\tAssigned\t—\t\nNew request\n✕\nType\nDelivery\nRoad freight\nReady-mix concrete\nOwn-fleet distribution\nYour reference\nFrom\nTo\nDelivery address\nRecipient name\nRecipient mobile\nSend the request\nCancel",
+  "file": "S-015-m1.png",
+  "markers": []
+ },
+ "S-016": {
+  "name": "landing-employee",
+  "role": "employee",
+  "title": "Vehicle requests",
+  "url": "/requests",
+  "nav": [
+   "Vehicle requests"
+  ],
+  "header": "موظفة العرض · Employee English / العربية Sign out",
+  "buttons": [
+   "Request a vehicle"
+  ],
+  "fields": [],
+  "text": "Fleet management\nOperations\nVehicle requests\nموظفة العرض · Employee\nEnglish\n/\nالعربية\nSign out\nVehicle requests\nRequest a vehicle\n\nYour department is not set yet: ask the fleet office to link your account to your department.\n\nMy orders\nYou have not requested a vehicle yet",
+  "file": "S-016.png",
+  "markers": []
+ },
+ "S-016-m1": {
+  "name": "employee-new-request",
+  "role": "employee",
+  "title": "Vehicle requests",
+  "url": "/requests",
+  "nav": [
+   "Vehicle requests"
+  ],
+  "header": "موظفة العرض · Employee English / العربية Sign out",
+  "buttons": [
+   "Request a vehicle",
+   "✕",
+   "Send the request",
+   "Back"
+  ],
+  "fields": [
+   "Purpose",
+   "Destination",
+   "From",
+   "To",
+   "Vehicle type Any type Car Van Pickup Truck Bus Motorcycle Other",
+   "Number of passengers",
+   "I need a driver",
+   "Notes"
+  ],
+  "text": "Fleet management\nOperations\nVehicle requests\nموظفة العرض · Employee\nEnglish\n/\nالعربية\nSign out\nVehicle requests\nRequest a vehicle\n\nYour department is not set yet: ask the fleet office to link your account to your department.\n\nMy orders\nYou have not requested a vehicle yet\nRequest a vehicle\n✕\nPurpose\nDestination\nFrom\nTo\nVehicle type\nAny type\nCar\nVan\nPickup\nTruck\nBus\nMotorcycle\nOther\nNumber of passengers\nI need a driver\nNotes\n\nTimes are Kuwait time. The request goes to your department manager for approval, unless company policy auto-approves short trips.\n\nSend the request\nBack",
+  "file": "S-016-m1.png",
+  "markers": []
+ },
+ "S-017": {
+  "name": "landing-admin",
+  "role": "admin",
+  "title": "Settings",
+  "url": "/settings?tab=account",
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "header": "عرض: Delivery Trial مدير العرض · Manager English / العربية Sign out",
+  "buttons": [
+   "Save",
+   "Activate",
+   "Sign out",
+   "Sign out of all other devices (3)"
+  ],
+  "fields": [
+   "Current password",
+   "New password (8 characters at least)",
+   "Current password"
+  ],
+  "text": "Fleet management\nOperations\nDispatch board\nTasks\nDelivery hub\nLive map\nFleet\nVehicles\nTracking devices\nVehicle alerts\nDrivers\nDocuments\nMaintenance\nExpenses\nCustomers and finance\nCustomers\nContracts\nInvoices\nReceivables\nAnalysis and setup\nReports\nSettings\nعرض: Delivery\nTrial\nمدير العرض · Manager\nEnglish\n/\nالعربية\nSign out\nSettings\nYour current password was set by the company administrator. Change it first to use the platform.\nChange password\n\nAccount: admin@demo.q8hub.com\n\nCurrent password\nNew password\n(8 characters at least)\n\nAfter the change, your sessions on other devices are signed out in ",
+  "file": "S-017.png",
+  "markers": []
+ },
+ "S-018": {
+  "name": "driver-on-web",
+  "role": "driver",
+  "title": "",
+  "url": "/",
+  "nav": [],
+  "header": null,
+  "buttons": [],
+  "fields": [],
+  "text": "This account is for the driver mobile app.\n\nSign in",
+  "file": "S-018.png",
+  "markers": []
+ },
+ "S-019": {
+  "name": "invite-accept",
+  "title": "Invitation to join",
+  "url": "/invite?token=1be0d67c-89b3-4b1c-9157-312a23aa0a6c.-3A_s1DQq-VzBIF8Kcf67fdUwgagy8y-r2yeOfTCqbk",
+  "nav": [],
+  "header": null,
+  "buttons": [
+   "Accept the invitation and sign in"
+  ],
+  "fields": [
+   "Name",
+   "Choose a password (8 characters at least)"
+  ],
+  "text": "Invitation to join\n\nYou are invited to عرض: Delivery as Dispatcher.\n\nAccount: invitee-1796793641389@demo.q8hub.com\n\nName\nChoose a password\n(8 characters at least)\nAccept the invitation and sign in",
+  "file": "S-019.png",
+  "markers": []
+ },
+ "S-020": {
+  "name": "public-tracking",
+  "title": "A courier has been assigned to your order",
+  "url": "/track/1ePnutMF3Z9p-l9CBaPk5HurjWOAqJyy",
+  "nav": [],
+  "header": null,
+  "buttons": [],
+  "fields": [],
+  "text": "عرض: Delivery\nA courier has been assigned to your order\nOrder received\nCourier assigned\nOn the way\nAt the door\nHanded over\nPickup code; give it to the courier only at delivery\n5212\nZone\nالسالمية\nOrder history\n\nThe page refreshes automatically every 30 seconds",
+  "file": "S-020.png",
+  "markers": []
+ },
+ "S-021": {
+  "name": "public-tracking-invalid",
+  "title": "The link is invalid or has expired",
+  "url": "/track/invalid-token",
+  "nav": [],
+  "header": null,
+  "buttons": [],
+  "fields": [],
+  "text": "The link is invalid or has expired",
+  "file": "S-021.png",
+  "markers": []
+ },
+ "S-022": {
+  "name": "404",
+  "title": "404",
+  "url": "/no-such-page",
+  "nav": [],
+  "header": null,
+  "buttons": [],
+  "fields": [],
+  "text": "404\nThis page could not be found.",
+  "file": "S-022.png",
+  "markers": []
+ }
+}

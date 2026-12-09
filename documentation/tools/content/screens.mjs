@@ -1,0 +1,165 @@
+// Hand-written descriptions of each web screen (Arabic + English). Everything else on a screen page
+// (buttons, fields, filters, tabs, table columns, dialogs, numbered callouts) comes from the capture inventory,
+// so it always matches what the screen really shows. Edit the text here, then run `node tools/build.mjs`.
+
+/** Which roles hold a permission (from org.role in the database, verified against each role's sidebar). */
+export const PERM_ROLES = {
+  'tasks:read': ['owner', 'admin', 'dispatcher', 'accountant', 'branch_supervisor', 'expert'],
+  'fleet:read': ['owner', 'admin', 'dispatcher', 'accountant', 'branch_supervisor'],
+  'customers:read': ['owner', 'admin', 'dispatcher', 'accountant', 'branch_supervisor'],
+  'billing:read': ['owner', 'admin', 'accountant'],
+  'reports:read': ['owner', 'admin', 'dispatcher', 'accountant'],
+  'org:read': ['owner', 'admin', 'dispatcher', 'accountant', 'branch_supervisor', 'expert'],
+  'vehicle_requests:own': ['owner', 'admin', 'dispatcher', 'accountant', 'branch_supervisor', 'employee'],
+  'platform': ['platform_admin'],
+  'portal:own': ['customer'],
+};
+export const ROLE_NAMES = {
+  owner: ['المالك', 'Owner'], admin: ['المدير', 'Admin'], dispatcher: ['الموزّع', 'Dispatcher'], accountant: ['المحاسب', 'Accountant'],
+  branch_supervisor: ['مشرف الفرع', 'Branch supervisor'], expert: ['الخبير الفني', 'Technical expert'], driver: ['السائق / العامل الميداني', 'Driver / field worker'],
+  customer: ['العميل (البوابة)', 'Customer (portal)'], employee: ['الموظف (طلبات المركبات)', 'Employee (vehicle requests)'], platform_admin: ['مشرف المنصة', 'Platform admin'],
+};
+/** Who may change data on a screen (write permission), shown under restrictions. */
+export const WRITE_ROLES = {
+  'tasks:write': ['owner', 'admin', 'dispatcher', 'branch_supervisor'], 'tasks:assign': ['owner', 'admin', 'dispatcher', 'branch_supervisor'],
+  'fleet:write': ['owner', 'admin'], 'customers:write': ['owner', 'admin', 'accountant'], 'billing:write': ['owner', 'accountant'],
+  'org:write': ['owner', 'admin'], 'members:write': ['owner', 'admin'],
+};
+
+const sec = { ops: ['العمليات', 'Operations'], fleet: ['الأسطول', 'Fleet'], fin: ['العملاء والمالية', 'Customers and finance'], setup: ['التحليل والإعداد', 'Analysis and setup'] };
+
+/** Core screens. nav: [section, label] as in the sidebar. */
+export const CORE = {
+  'W-001': { perm: 'tasks:read', nav: [sec.ops, ['لوحة التوزيع', 'Dispatch board']], write: 'tasks:assign', related: ['W-002', 'W-003', 'W-004', 'W-008'],
+    ar: { name: 'لوحة التوزيع', purpose: 'الصفحة الرئيسية للمكتب: أرقام اليوم، قائمة المهام التي تنتظر سائقًا مع الإسناد السريع، والسائقون في الوردية الآن.',
+      notes: 'الإسناد السريع يحجز السائق والمركبة للمهمة، فإذا كان أحدهما محجوزًا في نفس الوقت يظهر خطأ «تعارض». القائمة تتحدث بعد كل إسناد، والمهمة تخرج منها.' },
+    en: { name: 'Dispatch board', purpose: 'The office home page: today\'s numbers, the queue of tasks waiting for a driver with quick assignment, and the drivers on shift now.',
+      notes: 'Quick assignment books the driver and the vehicle for the task; if either is already booked at that time a "Conflict" error appears. The queue refreshes after each assignment and the task leaves it.' } },
+  'W-002': { perm: 'tasks:read', nav: [sec.ops, ['المهام', 'Tasks']], write: 'tasks:write', related: ['W-003', 'W-001', 'W-013'],
+    ar: { name: 'المهام', purpose: 'قائمة كل المهام (أعمال اليوم وما قبله) مع البحث بالمرجع أو العميل أو السائق، وفلتر الحالة، وإنشاء مهمة جديدة.',
+      notes: 'نوع العمل في نموذج «مهمة جديدة» يعرض أنشطة الشركة المفعّلة فقط. رقم الطلب الخارجي يمنع التكرار: إرسال نفس الرقم مرتين لا ينشئ مهمتين. حالات المهمة: مسودة، جاهزة، مسندة، مقبولة، قيد التنفيذ، مكتملة، مراجَعة، مفوترة، فاشلة، ملغاة.' },
+    en: { name: 'Tasks', purpose: 'All tasks (today\'s work and earlier) with search by reference, customer or driver, a status filter, and creation of a new task.',
+      notes: 'The work type in "New task" lists only the company\'s enabled activities. The external order number prevents duplicates: sending the same number twice does not create two tasks. Task statuses: draft, ready, assigned, accepted, in progress, completed, reviewed, invoiced, failed, canceled.' } },
+  'W-003': { perm: 'tasks:read', nav: [sec.ops, ['المهام ← مهمة', 'Tasks → a task']], write: 'tasks:write', related: ['W-002', 'W-001', 'W-017'],
+    ar: { name: 'تفاصيل المهمة', purpose: 'كل ما يخص مهمة واحدة: البيانات والعنوان والمستلم، السائق والمركبة، وسجل الحالات بالوقت، والإجراءات المتاحة حسب الحالة.',
+      notes: 'الإجراءات تتغير حسب الحالة: نشر المسودة، إسناد أو إلغاء إسناد، إلغاء بسبب (يُكتب في السجل)، مراجعة المهمة المكتملة لتصبح قابلة للفوترة، أو إعادة فتحها. كل تغيير يتحقق من رقم النسخة، فإذا عدّلها شخص آخر في نفس اللحظة يظهر «تعارض مع حالة حالية، حدّث الصفحة».' },
+    en: { name: 'Task details', purpose: 'Everything about one task: data, address and recipient, driver and vehicle, the timed status history, and the actions allowed in its status.',
+      notes: 'Actions depend on the status: publish a draft, assign or unassign, cancel with a reason (written to the history), review a completed task so it can be invoiced, or reopen it. Every change checks the version number, so if someone else changed it at the same moment you see "Conflict with the current state, refresh the page".' } },
+  'W-004': { perm: 'fleet:read', nav: [sec.ops, ['الخريطة الحية', 'Live map']], related: ['W-001', 'W-006', 'W-008'],
+    ar: { name: 'الخريطة الحية', purpose: 'مواقع السائقين في الوردية والمركبات التي عليها أجهزة تتبع، مع مسار المناوبة.',
+      notes: 'الموقع يُرسل من تطبيق السائق أثناء الوردية فقط، ويُحفظ 90 يومًا. الخريطة تتحدث بالاستعلام الدوري (ليست بثًا لحظيًا). في لقطات هذا الدليل تظهر الخلفية رمادية لأن بيئة التصوير لا تصل إلى خادم البلاط، وعلى الموقع الفعلي تظهر خريطة OpenStreetMap. الاستخدام التجاري يحتاج مزوّد بلاط مرخّص.' },
+    en: { name: 'Live map', purpose: 'Positions of drivers on shift and of vehicles with tracking devices, with the shift route.',
+      notes: 'Location is sent by the driver app during a shift only and kept for 90 days. The map refreshes by polling (not a live stream). In this guide\'s shots the background is grey because the capture environment cannot reach the tile server; on the live site OpenStreetMap tiles show. Commercial use needs a licensed tile provider.' } },
+  'W-005': { perm: 'fleet:read', nav: [sec.fleet, ['المركبات', 'Vehicles']], write: 'fleet:write', related: ['W-006', 'W-009', 'W-010', 'W-007'],
+    ar: { name: 'المركبات', purpose: 'سجل مركبات الشركة: النوع، اللوحة، العدّاد، الحالة، الوثائق، ملف المركبة (العقود والدفعات ودورة الحياة) وأجهزة التتبع.',
+      notes: 'عدد المركبات محدود بخطة الاشتراك؛ عند تجاوزه تظهر رسالة «وصلت إلى حد خطة الاشتراك في المركبات». المركبة التي عليها عيب حرج مفتوح تبقى «خارج الخدمة» تلقائيًا ولا تُسند. المبالغ في ملف المركبة تظهر لمن لديه صلاحية الفوترة فقط.' },
+    en: { name: 'Vehicles', purpose: 'The company\'s vehicle register: type, plate, odometer, status, documents, the vehicle profile (contracts, payments, lifecycle) and tracking devices.',
+      notes: 'The number of vehicles is limited by the subscription plan; past it you see "You reached your plan limit for vehicles". A vehicle with an open critical defect stays "out of service" automatically and cannot be assigned. Amounts in the vehicle profile are shown only to users with billing permission.' } },
+  'W-006': { perm: 'fleet:read', nav: [sec.fleet, ['أجهزة التتبع', 'Tracking devices']], write: 'fleet:write', related: ['W-005', 'W-004', 'W-007'],
+    ar: { name: 'أجهزة التتبع', purpose: 'تسجيل أجهزة GPS (رقم IMEI والنوع)، تركيبها على المركبات، ومفتاح الجهاز الذي يرسل به النقاط.',
+      notes: 'الاستقبال جاهز عبر واجهة HTTP وبوابة Teltonika (Codec 8/8E)، لكن لم يُختبر جهاز حقيقي بعد، وبوابة TCP معطّلة على الخادم حتى يُعتمد فتح المنفذ. ربط Tracksolid ينتظر مفاتيح API.' },
+    en: { name: 'Tracking devices', purpose: 'Register GPS devices (IMEI and type), install them on vehicles, and the device key used to send points.',
+      notes: 'Ingest works over HTTP and through the Teltonika gateway (Codec 8/8E), but no real device has been tested yet, and the TCP gateway is off on the server until opening its port is approved. Tracksolid integration waits for API keys.' } },
+  'W-007': { perm: 'fleet:read', nav: [sec.fleet, ['تنبيهات المركبات', 'Vehicle alerts']], write: 'fleet:write', related: ['W-006', 'W-005', 'W-004'],
+    ar: { name: 'تنبيهات المركبات', purpose: 'تنبيهات تولدها بيانات أجهزة التتبع (السرعة، دخول وخروج منطقة، الجهد، الفصل، خارج الدوام، الانقطاع) مع مراجعتها، وقواعدها، والمناطق الجغرافية.',
+      notes: 'التنبيه يظهر في هذه الصفحة فقط؛ الإرسال بالرسائل أو الإشعارات غير متاح بعد (لا يوجد مزوّد). كل قاعدة لها فترة تهدئة حتى لا يتكرر التنبيه.' },
+    en: { name: 'Vehicle alerts', purpose: 'Alerts produced from tracking data (speed, zone entry and exit, voltage, disconnection, off-hours use, signal loss) with review, their rules, and geofences.',
+      notes: 'Alerts appear on this page only; sending them by SMS or push is not available yet (no provider). Each rule has a cool-down so the alert does not repeat.' } },
+  'W-008': { perm: 'fleet:read', nav: [sec.fleet, ['السائقون', 'Drivers']], write: 'fleet:write', related: ['W-009', 'W-001', 'D-01'],
+    ar: { name: 'السائقون والعاملون', purpose: 'إضافة السائقين والمندوبين والفنيين، وتفعيل دخولهم لتطبيق السائق، وحالتهم ووثائقهم.',
+      notes: 'إضافة السائق بالبريد وكلمة المرور تفعّل دخوله للتطبيق فورًا. الدخول برقم الجوال يحتاج مزوّد رسائل (غير متاح حاليًا). عدد السائقين محدود بخطة الاشتراك.' },
+    en: { name: 'Drivers and workers', purpose: 'Add drivers, couriers and technicians, enable their driver-app sign-in, and manage their status and documents.',
+      notes: 'Adding a driver with email and password enables their app sign-in at once. Sign-in by mobile number needs an SMS provider (not available yet). The number of drivers is limited by the plan.' } },
+  'W-009': { perm: 'fleet:read', nav: [sec.fleet, ['الوثائق', 'Documents']], related: ['W-005', 'W-008'],
+    ar: { name: 'الوثائق المنتهية والقريبة من الانتهاء', purpose: 'تنبيهات وثائق المركبات والسائقين (الرخصة، الاستمارة، التأمين...) المنتهية أو التي تنتهي قريبًا.',
+      notes: 'الوثيقة تُضاف من صفحة المركبة أو السائق، وهذه الصفحة تجمعها. الوثيقة المنتهية لبعض الأنشطة تمنع الإسناد (مثل رخصة المبيدات أو وثائق مواقع النفط).' },
+    en: { name: 'Expired and expiring documents', purpose: 'Alerts for vehicle and driver documents (licence, registration, insurance...) that have expired or expire soon.',
+      notes: 'Documents are added from the vehicle or driver page; this page collects them. For some activities an expired document blocks assignment (for example a pesticide licence or oil-field site documents).' } },
+  'W-010': { perm: 'fleet:read', nav: [sec.fleet, ['الصيانة', 'Maintenance']], write: 'fleet:write', related: ['W-011', 'W-005', 'W-012'],
+    ar: { name: 'الصيانة', purpose: 'الصيانة المستحقة، العيوب والإصلاح، الفحوصات (قبل الرحلة وغيرها)، أوامر العمل، وخطط الصيانة الوقائية بالأيام أو الكيلومترات.',
+      notes: 'الخطة تولد صيانة مستحقة، ومنها يُفتح أمر عمل. العيب الحرج يُخرج المركبة من الخدمة حتى يُغلق. فحص ما قبل الرحلة يمكن جعله إلزاميًا عند بدء الوردية. شاشة الفحص في تطبيق السائق لم تُجرّب على جهاز.' },
+    en: { name: 'Maintenance', purpose: 'Due maintenance, defects and repair, inspections (pre-trip and others), work orders, and preventive plans by days or kilometres.',
+      notes: 'A plan produces due maintenance, from which a work order is opened. A critical defect takes the vehicle out of service until closed. The pre-trip inspection can be made mandatory at shift start. The inspection screen in the driver app has not been tried on a device.' } },
+  'W-011': { perm: 'fleet:read', nav: [sec.fleet, ['الصيانة ← أمر عمل', 'Maintenance → work order']], write: 'fleet:write', related: ['W-010', 'W-012'],
+    ar: { name: 'أمر العمل', purpose: 'تفاصيل أمر صيانة: المركبة، البنود (الوصف والكمية وسعر الوحدة) والإجمالي، والإنجاز.',
+      notes: '«تم الإنجاز» يقفل الأمر ويسجل تكلفته مصروفًا على المركبة. لا يمكن إضافة بنود بعد الإنجاز.' },
+    en: { name: 'Work order', purpose: 'Details of a maintenance order: vehicle, lines (description, quantity, unit cost) and total, and completion.',
+      notes: '"Done" closes the order and posts its cost as a vehicle expense. Lines cannot be added after completion.' } },
+  'W-012': { perm: 'fleet:read', nav: [sec.fleet, ['المصروفات', 'Expenses']], write: 'fleet:write', related: ['W-010', 'W-020'],
+    ar: { name: 'المصروفات', purpose: 'مصروفات المركبات (وقود، صيانة، رسوم...) ومطالبات السائقين بانتظار الاعتماد.',
+      notes: 'مطالبة السائق تُعتمد أو تُرفض من هنا. المصروفات تدخل في تقرير تكاليف التشغيل وفي تكلفة الإدارات (الأسطول الداخلي).' },
+    en: { name: 'Expenses', purpose: 'Vehicle expenses (fuel, maintenance, fees...) and driver claims waiting for approval.',
+      notes: 'Driver claims are approved or rejected here. Expenses feed the operating cost report and department charge-back (internal fleet).' } },
+  'W-013': { perm: 'customers:read', nav: [sec.fin, ['العملاء', 'Customers']], write: 'customers:write', related: ['W-014', 'W-015', 'W-017'],
+    ar: { name: 'العملاء', purpose: 'قائمة العملاء (الشركات والأفراد) وإضافة عميل جديد بالكيان القانوني وبيانات التواصل.',
+      notes: 'العميل شرط للتحصيل عند التسليم وللفواتير والعقود. يمكن إضافة مستخدم بوابة للعميل من الإعدادات ليتابع طلباته.' },
+    en: { name: 'Customers', purpose: 'Customer list (companies and individuals) and adding a new customer with its legal entity and contact details.',
+      notes: 'A customer is required for cash on delivery, invoices and contracts. A portal user can be added for the customer from Settings so they follow their orders.' } },
+  'W-014': { perm: 'customers:read', nav: [sec.fin, ['العملاء ← عميل', 'Customers → a customer']], write: 'customers:write', related: ['W-013', 'W-015', 'W-019'],
+    ar: { name: 'ملف العميل', purpose: 'بيانات العميل، مواقعه (عناوين الاستلام والتسليم)، ومهامه وعقوده.', notes: 'المواقع المحفوظة تُختار عند إنشاء المهام بدل كتابة العنوان كل مرة.' },
+    en: { name: 'Customer profile', purpose: 'Customer data, its sites (pick-up and delivery addresses), and its tasks and contracts.', notes: 'Saved sites are picked when creating tasks instead of typing the address each time.' } },
+  'W-015': { perm: 'customers:read', nav: [sec.fin, ['العقود', 'Contracts']], write: 'customers:write', related: ['W-016', 'W-013', 'W-017'],
+    ar: { name: 'العقود', purpose: 'عقود الأسعار مع العملاء (مسودة، ساري، منتهٍ) وإنشاء عقد جديد.', notes: 'العقد يبدأ مسودة، وبعد تفعيله تتجمد أسعاره فلا تتغير على المهام المرتبطة به.' },
+    en: { name: 'Contracts', purpose: 'Price contracts with customers (draft, active, ended) and creating a new contract.', notes: 'A contract starts as a draft; once activated its prices are frozen and no longer change on the tasks linked to it.' } },
+  'W-016': { perm: 'customers:read', nav: [sec.fin, ['العقود ← عقد', 'Contracts → a contract']], write: 'customers:write', related: ['W-015', 'W-017'],
+    ar: { name: 'تفاصيل العقد', purpose: 'قائمة أسعار العقد لكل نوع عمل، التفعيل، وحاسبة السعر.', notes: 'لا يمكن إضافة أو تعديل الأسعار بعد «تفعيل العقد». الحاسبة تعرض سعر مهمة افتراضية حسب العقد.' },
+    en: { name: 'Contract details', purpose: 'The contract\'s price list per work type, activation, and the price calculator.', notes: 'Prices cannot be added or changed after "Activate contract". The calculator shows the price of a sample task under the contract.' } },
+  'W-017': { perm: 'billing:read', nav: [sec.fin, ['الفواتير', 'Invoices']], write: 'billing:write', related: ['W-018', 'W-019', 'W-003'],
+    ar: { name: 'الفواتير', purpose: 'قائمة الفواتير (مسودة، صادرة، مدفوعة جزئيًا أو كليًا، ملغاة) وإنشاء فاتورة من المهام المراجَعة لعميل.', notes: 'الفاتورة تأخذ المهام التي حالتها «مراجَعة» فقط. الضريبة لكل كيان قانوني وافتراضها صفر.' },
+    en: { name: 'Invoices', purpose: 'Invoice list (draft, issued, partly or fully paid, void) and creating an invoice from a customer\'s reviewed tasks.', notes: 'An invoice takes only tasks in "reviewed" status. Tax is set per legal entity and defaults to zero.' } },
+  'W-018': { perm: 'billing:read', nav: [sec.fin, ['الفواتير ← فاتورة', 'Invoices → an invoice']], write: 'billing:write', related: ['W-017', 'W-019'],
+    ar: { name: 'تفاصيل الفاتورة', purpose: 'بنود الفاتورة (من المهام ويدوية)، الإصدار برقم تسلسلي INV-السنة-الرقم، الطباعة، والإلغاء.', notes: 'بعد الإصدار لا تُعدل البنود؛ التصحيح يكون بالإلغاء (يُعكس قيده في الدفتر) ثم فاتورة جديدة.' },
+    en: { name: 'Invoice details', purpose: 'Invoice lines (from tasks and manual), issuing with a sequential number INV-year-number, printing, and voiding.', notes: 'After issuing, lines cannot be edited; to correct, void it (its ledger entry is reversed) and create a new invoice.' } },
+  'W-019': { perm: 'billing:read', nav: [sec.fin, ['الذمم والتحصيل', 'Receivables']], write: 'billing:write', related: ['W-017', 'W-014'],
+    ar: { name: 'الذمم والتحصيل', purpose: 'أعمار الذمم، الدفعات وتخصيصها على الفواتير، كشف حساب العميل، دورة التحصيل عند الاستلام (من السائق إلى المكتب ثم التاجر)، كشوف التجّار، وميزان المراجعة.',
+      notes: 'الدفتر للإضافة فقط: عكس الدفعة يضيف قيدًا معاكسًا ولا يحذف. لا تحفظ المنصة أموال العملاء؛ هي تسجل ما حُصّل وما سُلّم.' },
+    en: { name: 'Receivables and collection', purpose: 'Receivables ageing, payments and their allocation to invoices, customer statements, the cash-on-delivery cycle (driver → office → merchant), merchant statements, and the trial balance.',
+      notes: 'The ledger is append-only: reversing a payment adds an opposite entry and deletes nothing. The platform does not hold customer funds; it records what was collected and handed over.' } },
+  'W-020': { perm: 'reports:read', nav: [sec.setup, ['التقارير', 'Reports']], related: ['W-002', 'W-012'],
+    ar: { name: 'التقارير', purpose: 'تقارير المهام حسب اليوم، أداء السائقين، استغلال الأسطول، وتكاليف التشغيل، لفترة تختارها، مع تصدير CSV.', notes: 'التصدير CSV يحفظ ملفًا يفتح في Excel. لا يوجد تصدير PDF للتقارير حاليًا.' },
+    en: { name: 'Reports', purpose: 'Tasks by day, driver performance, fleet utilisation and operating costs for a period you choose, with CSV export.', notes: 'CSV export saves a file that opens in Excel. There is no PDF export for reports at the moment.' } },
+  'W-021': { perm: 'org:read', nav: [sec.setup, ['الإعدادات', 'Settings']], write: 'org:write', related: ['S-010', 'W-008'],
+    ar: { name: 'الإعدادات', purpose: 'إعدادات الشركة: الفوترة، الأنشطة المفعّلة، المستخدمون والصلاحيات والدعوات، الفروع، سجل التدقيق، الاشتراك، وحسابي (كلمة المرور، التحقق بخطوتين، الجلسات).',
+      notes: 'تفعيل نشاط يضيف شاشته في القائمة. الأنشطة المسموحة محددة بخطة الاشتراك. المستخدم يُضاف مباشرة بكلمة مرور مؤقتة (يُطلب تغييرها عند أول دخول) أو بدعوة برابط صالح 7 أيام. سجل التدقيق للقراءة فقط.' },
+    en: { name: 'Settings', purpose: 'Company settings: billing, enabled activities, users, roles and invitations, branches, audit log, subscription, and My account (password, two-step verification, sessions).',
+      notes: 'Enabling an activity adds its screen to the menu. Allowed activities are set by the plan. A user is added directly with a temporary password (changed at first sign-in) or by an invitation link valid for 7 days. The audit log is read-only.' } },
+};
+
+/** Sector screens: [id, route, pack code, sector no, ar title, en title]. Purpose comes from the pack description. */
+export const SECTOR = {
+  'W-030': ['delivery', 1], 'W-031': ['freight', 2], 'W-032': ['concrete', 20], 'W-033': ['staffing', 14], 'W-034': ['internal', 21], 'W-035': ['internal', 21],
+  'W-036': ['distribution', 29], 'W-037': ['coldchain', 3], 'W-038': ['courier', 4], 'W-039': ['warehouse', 8], 'W-040': ['ecommerce', 9], 'W-041': ['school', 10],
+  'W-042': ['taxi', 12], 'W-043': ['tour', 13], 'W-044': ['oilgas', 18], 'W-045': ['shuttle', 11], 'W-046': ['equipment', 16], 'W-047': ['cranes', 19],
+  'W-048': ['waste', 23], 'W-049': ['utilities', 24], 'W-050': ['security', 25], 'W-051': ['pest', 26], 'W-052': ['landscape', 27], 'W-053': ['rental', 17],
+  'W-054': ['service', 22], 'W-055': ['moving', 5], 'W-056': ['containers', 6], 'W-057': ['tankers', 7],
+};
+/** Extra per-sector notes (optional). */
+export const SECTOR_NOTES = {
+  'W-030': ['يُنشأ لكل طلب رمز تسليم من 4 أرقام ورابط تتبع عام للمستلم. الإسناد التلقائي يختار أقرب مندوب في الوردية. الاستيراد يقبل ملفًا ولا يكرر الطلب نفسه.', 'Each order gets a 4-digit delivery PIN and a public tracking link for the recipient. Auto-assignment picks the nearest courier on shift. Import accepts a file and never duplicates the same order.'],
+  'W-032': ['طلب الصب يُقسَّم إلى حمولات حسب سعة الخلاطة ومعدل الصب. القيم الافتراضية (سعة الخلاطة ورسوم الانتظار) تنتظر اعتماد خبير خرسانة.', 'A pour order is split into loads by mixer capacity and pour rate. Default values (mixer capacity, waiting charges) await a concrete expert\'s approval.'],
+  'W-033': ['التعيين لفترة يولد مناوبة يومية مسندة لكل يوم عمل، ولا يُعيَّن سائق على طلبين متداخلين. العميل يعتمد الساعات أو يعترض من البوابة.', 'Assigning for a period creates a daily assigned shift per work day, and a driver cannot be assigned to two overlapping orders. The customer approves or disputes hours from the portal.'],
+  'W-034': ['الموظف يطلب مركبة من صفحة «طلبات المركبات»، والمدير أو المكتب يوافق، ثم التخصيص والتسليم والإرجاع بالعدّاد والوقود، وتحميل التكلفة على الإدارة.', 'An employee requests a vehicle from "Vehicle requests", the manager or office approves, then allocation, hand-over and return with odometer and fuel, and the cost is charged to the department.'],
+  'W-035': ['هذه الشاشة هي كل ما يراه حساب «موظف». الطلب يمر بموافقة مدير الإدارة أو المكتب حسب سياسة الشركة.', 'This screen is all an "employee" account sees. The request goes through the department manager or the office according to company policy.'],
+  'W-041': ['هذا النشاط مصنّف «يحتاج اعتماد» لأنه يتعلق بسلامة الأطفال: يلزم اعتماد الإجراءات وبوابة لولي الأمر قبل التشغيل مع عملاء.', 'This activity is marked "needs approval" because it concerns child safety: procedures and a guardian portal must be approved before running it with customers.'],
+  'W-044': ['يحتاج اعتماد إجراءات السلامة من مختص قبل التشغيل الفعلي.', 'Safety procedures need approval by a specialist before real operation.'],
+  'W-047': ['يحتاج اعتماد إجراءات الرفع من مختص قبل التشغيل الفعلي.', 'Lifting procedures need approval by a specialist before real operation.'],
+  'W-057': ['يحتاج اعتماد إجراءات الوقود من مختص قبل التشغيل الفعلي.', 'Fuel procedures need approval by a specialist before real operation.'],
+};
+
+/** Meaning of tabs that repeat across sector screens. */
+export const TAB_HELP = {
+  'الاستثناءات': ['ما يحتاج تدخل المكتب الآن: تأخير، بلا سائق أو مركبة، رفض، نقص، أو تجاوز حد.', 'What needs the office now: delays, no driver or vehicle, refusals, shortages or limits exceeded.'],
+  'التقرير': ['ملخص الفترة بالأرقام مع اختيار تاريخ البداية والنهاية.', 'Period summary in numbers, with start and end dates.'],
+  'الإعدادات': ['قيم النشاط الافتراضية (الرسوم والحدود والمدد) لهذه الشركة.', 'The activity\'s default values (charges, limits, durations) for this company.'],
+  'لوحة اليوم': ['أعمال اليوم وحالتها لحظة بلحظة.', 'Today\'s work and its status.'],
+  'المؤشرات': ['مؤشرات الأداء للفترة.', 'Performance indicators for the period.'],
+};
+
+/** Plain meaning of common button labels (others are listed with their own label). */
+export const BUTTON_HELP = {
+  'حفظ': ['يحفظ التغييرات.', 'Saves the changes.'], 'إلغاء': ['يغلق النموذج دون حفظ.', 'Closes the form without saving.'], '×': ['يغلق النافذة.', 'Closes the dialog.'],
+  'خروج': ['ينهي الجلسة ويعود لصفحة الدخول.', 'Ends the session and returns to sign-in.'], 'تنزيل CSV': ['ينزّل بيانات التقرير ملف CSV للفترة المختارة.', 'Downloads the report data as a CSV file for the chosen period.'], 'تصدير CSV': ['يحفظ الجدول ملف CSV يفتح في Excel.', 'Saves the table as a CSV file that opens in Excel.'],
+  'تحديث': ['يعيد تحميل البيانات.', 'Reloads the data.'], 'إنشاء': ['ينشئ السجل بالبيانات المدخلة.', 'Creates the record with the entered data.'],
+  'إسناد': ['يسند المهمة إلى السائق المختار ويحجزه ومركبته.', 'Assigns the task to the chosen driver and books them and their vehicle.'],
+  'عرض': ['يعرض النتائج للفترة المختارة.', 'Shows results for the chosen period.'], 'إضافة': ['يضيف بندًا أو سجلًا.', 'Adds a line or record.'],
+};
