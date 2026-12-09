@@ -1,0 +1,8 @@
+{
+  "name": "fleet-documentation-tools",
+  "private": true,
+  "type": "module",
+  "description": "Builds the illustrated user guide (Markdown, HTML, PDF) from the captured screenshots and the content files.",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "marked": "^15.0.0", "mermaid": "^11.4.0", "@fontsource/ibm-plex-sans-arabic": "^5.1.0" }
+}

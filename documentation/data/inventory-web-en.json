@@ -1,0 +1,5713 @@
+{
+ "W-001": {
+  "title": "Dispatch board",
+  "url": "/",
+  "headings": [
+   "Waiting for assignment (1)",
+   "Drivers"
+  ],
+  "kpis": [
+   "Waiting for assignment 1",
+   "In progress 3",
+   "Completed 0",
+   "Failed 0",
+   "Drivers on shift 0 / 1"
+  ],
+  "tabs": [],
+  "buttons": [
+   "Refresh",
+   "New task",
+   "Assign"
+  ],
+  "fields": [
+   {
+    "label": "Date",
+    "type": "date"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Reference",
+     "Time",
+     "Details",
+     ""
+    ],
+    "rows": 1
+   },
+   {
+    "columns": [
+     "Driver",
+     "Status",
+     "Vehicle",
+     "Open tasks",
+     "Last seen"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Off shift"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "New task",
+    "x": 1257.8125,
+    "y": 80.59375,
+    "w": 78.1875,
+    "h": 30.796875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 1182.765625,
+    "y": 80.59375,
+    "w": 67.046875,
+    "h": 30.796875
+   },
+   {
+    "kind": "title",
+    "label": "Dispatch board",
+    "x": 256,
+    "y": 79.984375,
+    "w": 142.703125,
+    "h": 32
+   },
+   {
+    "kind": "kpis",
+    "label": "Waiting for assignment 1 | In progress 3 | Completed 0 | Failed 0 | Drivers on shift 0 / 1",
+    "x": 256,
+    "y": 132.1875,
+    "w": 1080,
+    "h": 91.578125
+   },
+   {
+    "kind": "table",
+    "label": "Reference | Time | Details | ",
+    "x": 274,
+    "y": 291.359375,
+    "w": 496,
+    "h": 104.96875
+   },
+   {
+    "kind": "button",
+    "label": "Assign",
+    "x": 691.859375,
+    "y": 348.53125,
+    "w": 61.9375,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-001.png",
+  "route": "/",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-002": {
+  "title": "Tasks",
+  "url": "/tasks",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "New task"
+  ],
+  "fields": [
+   {
+    "label": "Unassigned only",
+    "type": "checkbox",
+    "required": false
+   },
+   {
+    "label": "Search by reference, customer or driver",
+    "type": "search"
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Draft",
+     "Ready",
+     "Assigned",
+     "Accepted",
+     "In progress",
+     "Completed",
+     "Reviewed",
+     "Billed",
+     "Failed",
+     "Cancelled"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Reference",
+     "Type",
+     "Status",
+     "Time",
+     "Customer",
+     "Details",
+     "Driver"
+    ],
+    "rows": 4
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Assigned",
+   "Ready"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "New task",
+    "x": 1245.5,
+    "y": 75.796875,
+    "w": 90.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Tasks",
+    "x": 256,
+    "y": 78.984375,
+    "w": 53.171875,
+    "h": 32
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Draft Ready Assigned Accepted In prog",
+    "x": 564,
+    "y": 130.1875,
+    "w": 116,
+    "h": 39
+   },
+   {
+    "kind": "field",
+    "label": "Search by reference, customer or driver",
+    "x": 256,
+    "y": 130.484375,
+    "w": 300,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Reference | Type | Status | Time | Customer | Details | Driver",
+    "x": 257,
+    "y": 182.1875,
+    "w": 1078,
+    "h": 215.9375
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-002.png",
+  "route": "/tasks",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-003": {
+  "title": "D-16920-0",
+  "url": "/tasks/40e25ffa-5d25-4e56-aae9-36a9e3273c02",
+  "headings": [
+   "Details",
+   "Activity",
+   "Delivery",
+   "Stages",
+   "Proof of delivery"
+  ],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Reassign",
+   "Unassign",
+   "Cancel the task",
+   "Copy the link"
+  ],
+  "fields": [],
+  "tables": [],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Cancel the task",
+    "x": 1209.671875,
+    "y": 75.796875,
+    "w": 126.328125,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Unassign",
+    "x": 1114.34375,
+    "y": 75.796875,
+    "w": 87.328125,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Reassign",
+    "x": 1018.015625,
+    "y": 75.796875,
+    "w": 88.328125,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "D-16920-0",
+    "x": 306.953125,
+    "y": 78.984375,
+    "w": 102.375,
+    "h": 32
+   },
+   {
+    "kind": "button",
+    "label": "Copy the link",
+    "x": 1205.5,
+    "y": 227.96875,
+    "w": 111.375,
+    "h": 38.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-003.png",
+  "route": "detail:/tasks",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-004": {
+  "title": "Live map",
+  "url": "/map",
+  "headings": [
+   "On shift (0)"
+  ],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [],
+  "fields": [],
+  "tables": [],
+  "empties": [
+   "No driver on shift now"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Live map",
+    "x": 256,
+    "y": 75.796875,
+    "w": 84.3125,
+    "h": 32
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 862
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-004.png",
+  "route": "/map",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-005": {
+  "title": "Vehicles",
+  "url": "/assets",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Add vehicle"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Available",
+     "In use",
+     "Out of service",
+     "Retired"
+    ]
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "options": [
+     "All types",
+     "Car",
+     "Motorcycle",
+     "Van",
+     "Pickup",
+     "Truck",
+     "Concrete mixer",
+     "Pump",
+     "Trailer",
+     "Bus",
+     "Excavator",
+     "Loader"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Plate",
+     "Type",
+     "Model",
+     "Year",
+     "Odometer (km)",
+     "Status",
+     "Added"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Available"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Add vehicle",
+    "x": 1230.234375,
+    "y": 75.796875,
+    "w": 105.765625,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Vehicles",
+    "x": 256,
+    "y": 78.984375,
+    "w": 78.90625,
+    "h": 32
+   },
+   {
+    "kind": "field",
+    "label": "All types Car Motorcycle Van Pickup Truck Concrete",
+    "x": 393,
+    "y": 130.1875,
+    "w": 138,
+    "h": 39
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Available In use Out of service Retir",
+    "x": 256,
+    "y": 130.1875,
+    "w": 129,
+    "h": 39
+   },
+   {
+    "kind": "table",
+    "label": "Plate | Type | Model | Year | Odometer (km) | Status | Added",
+    "x": 257,
+    "y": 182.1875,
+    "w": 1078,
+    "h": 83.375
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-005.png",
+  "route": "/assets",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-006": {
+  "title": "Tracking devices",
+  "url": "/devices",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Add a device"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "In stock",
+     "Installed",
+     "Faulty",
+     "Retired"
+    ]
+   }
+  ],
+  "tables": [],
+  "empties": [
+   "No tracking devices yet"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Add a device",
+    "x": 1223.140625,
+    "y": 75.796875,
+    "w": 112.859375,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Tracking devices",
+    "x": 256,
+    "y": 78.984375,
+    "w": 156.484375,
+    "h": 32
+   },
+   {
+    "kind": "field",
+    "label": "All statuses In stock Installed Faulty Retired",
+    "x": 256,
+    "y": 164.578125,
+    "w": 116,
+    "h": 39
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-006.png",
+  "route": "/devices",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-007": {
+  "title": "Vehicle alerts",
+  "url": "/alerts",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Alerts",
+   "Rules",
+   "Geofences"
+  ],
+  "buttons": [],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "Open (0)",
+     "Reviewed",
+     "All"
+    ]
+   },
+   {
+    "label": "Type",
+    "type": "select",
+    "options": [
+     "All types",
+     "Overspeed",
+     "Zone entry",
+     "Zone exit",
+     "Device offline",
+     "Low battery voltage",
+     "Device unplugged",
+     "After-hours use"
+    ]
+   }
+  ],
+  "tables": [],
+  "empties": [
+   "No alerts Open"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Vehicle alerts",
+    "x": 256,
+    "y": 75.796875,
+    "w": 128.125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Alerts | Rules | Geofences",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "All types Overspeed Zone entry Zone exit Device of",
+    "x": 367,
+    "y": 177.1875,
+    "w": 165,
+    "h": 39
+   },
+   {
+    "kind": "field",
+    "label": "Open (0) Reviewed All",
+    "x": 256,
+    "y": 177.1875,
+    "w": 103,
+    "h": 39
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-007.png",
+  "route": "/alerts",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-008": {
+  "title": "Drivers and workers",
+  "url": "/workers",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Add a driver"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Active",
+     "On leave",
+     "Inactive",
+     "Left"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Name",
+     "Role",
+     "Mobile",
+     "Driver app",
+     "Status",
+     "Added"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Active"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Add a driver",
+    "x": 1227.046875,
+    "y": 75.796875,
+    "w": 108.953125,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Drivers and workers",
+    "x": 256,
+    "y": 78.984375,
+    "w": 189.03125,
+    "h": 32
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Active On leave Inactive Left",
+    "x": 256,
+    "y": 130.1875,
+    "w": 116,
+    "h": 39
+   },
+   {
+    "kind": "table",
+    "label": "Name | Role | Mobile | Driver app | Status | Added",
+    "x": 257,
+    "y": 182.1875,
+    "w": 1078,
+    "h": 83.375
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-008.png",
+  "route": "/workers",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-009": {
+  "title": "Expired and expiring documents",
+  "url": "/documents",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [],
+  "fields": [
+   {
+    "label": "Duration",
+    "type": "select",
+    "options": [
+     "Within 7 days",
+     "Within 30 days",
+     "Within 60 days",
+     "Within 90 days"
+    ]
+   }
+  ],
+  "tables": [],
+  "empties": [
+   "No documents expiring within 30 days"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "field",
+    "label": "Within 7 days Within 30 days Within 60 days Within",
+    "x": 1201,
+    "y": 75.796875,
+    "w": 135,
+    "h": 39
+   },
+   {
+    "kind": "title",
+    "label": "Expired and expiring documents",
+    "x": 256,
+    "y": 79.296875,
+    "w": 303.46875,
+    "h": 32
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-009.png",
+  "route": "/documents",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-010": {
+  "title": "Maintenance",
+  "url": "/maintenance",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Due",
+   "Defects and repairs",
+   "Inspections",
+   "Work orders",
+   "Preventive maintenance plans"
+  ],
+  "buttons": [
+   "Open a work order"
+  ],
+  "fields": [],
+  "tables": [],
+  "empties": [
+   "No maintenance due within 500 km or 14 days"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Open a work order",
+    "x": 1186.21875,
+    "y": 75.796875,
+    "w": 149.78125,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Maintenance",
+    "x": 256,
+    "y": 78.984375,
+    "w": 120.921875,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Due | Defects and repairs | Inspections | Work orders | Preventive maintenance plans",
+    "x": 256,
+    "y": 130.1875,
+    "w": 1080,
+    "h": 41.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-010.png",
+  "route": "/maintenance",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-011": {
+  "title": "WO-2026-00001",
+  "url": "/maintenance/202a3ed6-e078-413b-9442-bb4992ce615b",
+  "headings": [
+   "Cost lines",
+   "Close the order"
+  ],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Start work",
+   "Cancel the order",
+   "Add a line",
+   "Completed"
+  ],
+  "fields": [
+   {
+    "label": "Type",
+    "type": "select",
+    "options": [
+     "piece",
+     "Labour",
+     "Other"
+    ],
+    "required": false
+   },
+   {
+    "label": "Description",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Quantity",
+    "type": "number",
+    "required": true
+   },
+   {
+    "label": "Unit price",
+    "type": "text",
+    "required": true
+   },
+   {
+    "label": "Odometer at completion (optional)",
+    "type": "number",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Type",
+     "Description",
+     "Quantity",
+     "Unit price",
+     "Amount"
+    ],
+    "rows": 2
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Open-ended"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Cancel the order",
+    "x": 1202.421875,
+    "y": 75.796875,
+    "w": 133.578125,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Start work",
+    "x": 1099.4375,
+    "y": 75.796875,
+    "w": 94.984375,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "WO-2026-00001",
+    "x": 352.4375,
+    "y": 78.984375,
+    "w": 157.703125,
+    "h": 32
+   },
+   {
+    "kind": "table",
+    "label": "Type | Description | Quantity | Unit price | Amount",
+    "x": 274,
+    "y": 406.125,
+    "w": 1044,
+    "h": 125.96875
+   },
+   {
+    "kind": "field",
+    "label": "Description",
+    "x": 537.5,
+    "y": 545.09375,
+    "w": 252.5,
+    "h": 63.796875
+   },
+   {
+    "kind": "field",
+    "label": "Type piece Labour Other",
+    "x": 273,
+    "y": 545.09375,
+    "w": 252.5,
+    "h": 63.796875
+   },
+   {
+    "kind": "field",
+    "label": "piece Labour Other",
+    "x": 273,
+    "y": 569.890625,
+    "w": 252.5,
+    "h": 39
+   },
+   {
+    "kind": "button",
+    "label": "Add a line",
+    "x": 273,
+    "y": 620.890625,
+    "w": 92.25,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Completed",
+    "x": 583,
+    "y": 828.453125,
+    "w": 101.03125,
+    "h": 38.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 932
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-011.png",
+  "route": "/maintenance/202a3ed6-e078-413b-9442-bb4992ce615b",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-012": {
+  "title": "Expenses",
+  "url": "/expenses",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Record an expense"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Waiting for approval",
+     "Approved",
+     "Rejected"
+    ]
+   },
+   {
+    "label": "Class",
+    "type": "select",
+    "options": [
+     "All categories",
+     "Fuel",
+     "Maintenance",
+     "Tyres",
+     "Insurance",
+     "Record",
+     "Violations",
+     "Road fees",
+     "Parking",
+     "Washing",
+     "Other"
+    ]
+   }
+  ],
+  "tables": [],
+  "empties": [
+   "No expenses"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Record an expense",
+    "x": 1183.140625,
+    "y": 75.796875,
+    "w": 152.859375,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Expenses",
+    "x": 256,
+    "y": 78.984375,
+    "w": 90.0625,
+    "h": 32
+   },
+   {
+    "kind": "field",
+    "label": "All categories Fuel Maintenance Tyres Insurance Re",
+    "x": 432,
+    "y": 130.1875,
+    "w": 128,
+    "h": 39
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Waiting for approval Approved Rejecte",
+    "x": 256,
+    "y": 130.1875,
+    "w": 168,
+    "h": 39
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-012.png",
+  "route": "/expenses",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-013": {
+  "title": "Customers",
+  "url": "/customers",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Add a customer"
+  ],
+  "fields": [
+   {
+    "label": "Search by name, reference or mobile",
+    "type": "search"
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Active",
+     "Temporarily suspended",
+     "Closed"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Customer",
+     "Reference",
+     "Mobile",
+     "Payment terms",
+     "Credit limit",
+     "Status"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Active"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Add a customer",
+    "x": 1204.25,
+    "y": 75.796875,
+    "w": 131.75,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Customers",
+    "x": 256,
+    "y": 78.984375,
+    "w": 101,
+    "h": 32
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Active Temporarily suspended Closed",
+    "x": 564,
+    "y": 130.1875,
+    "w": 190,
+    "h": 39
+   },
+   {
+    "kind": "field",
+    "label": "Search by name, reference or mobile",
+    "x": 256,
+    "y": 130.484375,
+    "w": 300,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Customer | Reference | Mobile | Payment terms | Credit limit | Status",
+    "x": 257,
+    "y": 182.1875,
+    "w": 1078,
+    "h": 83.375
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-013.png",
+  "route": "/customers",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-014": {
+  "title": "متجر العطور",
+  "url": "/customers/e88ab965-ab62-4902-9eef-482c5275c44d",
+  "headings": [
+   "Details",
+   "Contracts",
+   "Sites (0)"
+  ],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Statement",
+   "Edit",
+   "New contract",
+   "Add a site"
+  ],
+  "fields": [],
+  "tables": [],
+  "empties": [
+   "No contracts",
+   "No sites (branches, warehouses, construction sites)"
+  ],
+  "alerts": [],
+  "badges": [
+   "Active"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Edit",
+    "x": 1281.4375,
+    "y": 75.796875,
+    "w": 54.5625,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Statement",
+    "x": 1177.59375,
+    "y": 75.796875,
+    "w": 95.84375,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "متجر العطور",
+    "x": 339.5,
+    "y": 78.984375,
+    "w": 93.3125,
+    "h": 32
+   },
+   {
+    "kind": "button",
+    "label": "New contract",
+    "x": 1219.21875,
+    "y": 150.578125,
+    "w": 99.78125,
+    "h": 30.796875
+   },
+   {
+    "kind": "button",
+    "label": "Add a site",
+    "x": 1239.265625,
+    "y": 469.296875,
+    "w": 79.734375,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-014.png",
+  "route": "detail:/customers",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-015": {
+  "title": "Contracts",
+  "url": "/contracts",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "New contract"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Draft",
+     "Active",
+     "Suspended",
+     "Ended"
+    ]
+   }
+  ],
+  "tables": [],
+  "empties": [
+   "No contracts"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "New contract",
+    "x": 1219.359375,
+    "y": 75.796875,
+    "w": 116.640625,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Contracts",
+    "x": 256,
+    "y": 78.984375,
+    "w": 91.140625,
+    "h": 32
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Draft Active Suspended Ended",
+    "x": 256,
+    "y": 164.578125,
+    "w": 116,
+    "h": 39
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-015.png",
+  "route": "/contracts",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-016": {
+  "title": "C-DBB9346C",
+  "url": "/contracts/dbb9346c-ff26-4abc-afbf-b663c62744b0",
+  "headings": [
+   "Price list",
+   "Price calculator"
+  ],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Suspend",
+   "End the contract",
+   "Calculate"
+  ],
+  "fields": [
+   {
+    "label": "Work type",
+    "type": "select",
+    "options": [
+     "Delivery"
+    ],
+    "required": false
+   },
+   {
+    "label": "Task",
+    "type": "text",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Work type",
+     "Unit",
+     "Price",
+     "Included quantity",
+     "Minimum",
+     "Description"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Active"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "End the contract",
+    "x": 1202.421875,
+    "y": 75.796875,
+    "w": 133.578125,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Suspend",
+    "x": 1109.625,
+    "y": 75.796875,
+    "w": 84.796875,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "C-DBB9346C",
+    "x": 332.296875,
+    "y": 78.984375,
+    "w": 122.53125,
+    "h": 32
+   },
+   {
+    "kind": "table",
+    "label": "Work type | Unit | Price | Included quantity | Minimum | Description",
+    "x": 274,
+    "y": 379.734375,
+    "w": 1044,
+    "h": 82.578125
+   },
+   {
+    "kind": "field",
+    "label": "Task",
+    "x": 375,
+    "y": 547.515625,
+    "w": 110,
+    "h": 63.1875
+   },
+   {
+    "kind": "field",
+    "label": "Work type Delivery",
+    "x": 273,
+    "y": 546.90625,
+    "w": 94,
+    "h": 63.796875
+   },
+   {
+    "kind": "button",
+    "label": "Calculate",
+    "x": 493,
+    "y": 572.3125,
+    "w": 88.8125,
+    "h": 38.390625
+   },
+   {
+    "kind": "field",
+    "label": "Delivery",
+    "x": 273,
+    "y": 571.703125,
+    "w": 94,
+    "h": 39
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-016.png",
+  "route": "detail:/contracts",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-017": {
+  "title": "Invoices",
+  "url": "/invoices",
+  "headings": [],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "New invoice"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Draft",
+     "Issued",
+     "Partly paid",
+     "Paid",
+     "Cancelled"
+    ]
+   }
+  ],
+  "tables": [],
+  "empties": [
+   "No invoices. An invoice is built from the customer's completed and reviewed tasks over a period."
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "New invoice",
+    "x": 1227.53125,
+    "y": 75.796875,
+    "w": 108.46875,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Invoices",
+    "x": 256,
+    "y": 78.984375,
+    "w": 79.5625,
+    "h": 32
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Draft Issued Partly paid Paid Cancell",
+    "x": 256,
+    "y": 142.1875,
+    "w": 116,
+    "h": 39
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-017.png",
+  "route": "/invoices",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-018": {
+  "title": "INV-2026-00001",
+  "url": "/invoices/9e97c17a-fbea-4266-8313-fa8f9a2788b6",
+  "headings": [
+   "عرض: Delivery"
+  ],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Print / PDF",
+   "Cancel",
+   "Record a payment for this invoice"
+  ],
+  "fields": [],
+  "tables": [
+   {
+    "columns": [
+     "Description",
+     "Unit",
+     "Quantity",
+     "Price",
+     "Amount"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Issued"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Cancel",
+    "x": 1263.421875,
+    "y": 75.796875,
+    "w": 72.578125,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Print / PDF",
+    "x": 1157.890625,
+    "y": 75.796875,
+    "w": 97.53125,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "INV-2026-00001",
+    "x": 324.578125,
+    "y": 78.984375,
+    "w": 159.75,
+    "h": 32
+   },
+   {
+    "kind": "table",
+    "label": "Description | Unit | Quantity | Price | Amount",
+    "x": 274,
+    "y": 296.140625,
+    "w": 1044,
+    "h": 82.578125
+   },
+   {
+    "kind": "button",
+    "label": "Record a payment for this invoice",
+    "x": 256,
+    "y": 523.28125,
+    "w": 245.65625,
+    "h": 38.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-018.png",
+  "route": "detail:/invoices",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-019": {
+  "title": "Receivables",
+  "url": "/receivables",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Receivables ageing",
+   "Batches",
+   "Statement",
+   "Cash on delivery",
+   "Merchant statements",
+   "Trial balance"
+  ],
+  "buttons": [],
+  "fields": [],
+  "tables": [],
+  "empties": [
+   "No open receivables"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Receivables",
+    "x": 256,
+    "y": 75.796875,
+    "w": 113.125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Receivables ageing | Batches | Statement | Cash on delivery | Merchant statements | Trial balance",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-019.png",
+  "route": "/receivables",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-020": {
+  "title": "Reports",
+  "url": "/reports",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Tasks",
+   "Driver performance",
+   "Fleet utilisation",
+   "Operating costs"
+  ],
+  "buttons": [
+   "Download CSV"
+  ],
+  "fields": [
+   {
+    "label": "From",
+    "type": "date",
+    "required": false
+   },
+   {
+    "label": "To",
+    "type": "date",
+    "required": false
+   },
+   {
+    "label": "Group by",
+    "type": "select",
+    "options": [
+     "By day",
+     "By driver",
+     "By branch"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Item",
+     "Total",
+     "Completed",
+     "Failed",
+     "Cancelled",
+     "Open",
+     "On time",
+     "Average completion (min)"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Reports",
+    "x": 256,
+    "y": 75.796875,
+    "w": 73.765625,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Tasks | Driver performance | Fleet utilisation | Operating costs",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "button",
+    "label": "Download CSV",
+    "x": 746.640625,
+    "y": 178.1875,
+    "w": 121.78125,
+    "h": 38.390625
+   },
+   {
+    "kind": "field",
+    "label": "By day By driver By branch",
+    "x": 633.640625,
+    "y": 177.875,
+    "w": 105,
+    "h": 39
+   },
+   {
+    "kind": "table",
+    "label": "Item | Total | Completed | Failed | Cancelled | Open | On time | Average completion (min)",
+    "x": 257,
+    "y": 252.96875,
+    "w": 1078,
+    "h": 82.578125
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-020.png",
+  "route": "/reports",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-021": {
+  "title": "Settings",
+  "url": "/settings",
+  "headings": [
+   "عرض: Delivery"
+  ],
+  "kpis": [],
+  "tabs": [
+   "Company and billing",
+   "Activities",
+   "Users and permissions",
+   "Branches",
+   "Audit log",
+   "Subscription",
+   "My account"
+  ],
+  "buttons": [
+   "Save"
+  ],
+  "fields": [
+   {
+    "label": "Tax rate on invoices %",
+    "type": "number",
+    "required": false
+   },
+   {
+    "label": "Tax number",
+    "type": "text",
+    "required": false
+   },
+   {
+    "label": "Invoice number prefix",
+    "type": "text",
+    "required": false
+   }
+  ],
+  "tables": [],
+  "empties": [],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Settings",
+    "x": 256,
+    "y": 75.796875,
+    "w": 77.703125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Company and billing | Activities | Users and permissions | Branches | Audit log | Subscription | My account",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "button",
+    "label": "Save",
+    "x": 1066.5,
+    "y": 326.953125,
+    "w": 61.296875,
+    "h": 38.390625
+   },
+   {
+    "kind": "field",
+    "label": "Invoice number prefix",
+    "x": 802,
+    "y": 326.953125,
+    "w": 252.5,
+    "h": 63.1875
+   },
+   {
+    "kind": "field",
+    "label": "Tax number",
+    "x": 537.5,
+    "y": 326.953125,
+    "w": 252.5,
+    "h": 63.1875
+   },
+   {
+    "kind": "field",
+    "label": "Tax rate on invoices %",
+    "x": 273,
+    "y": 326.953125,
+    "w": 252.5,
+    "h": 63.1875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-021.png",
+  "route": "/settings",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-030": {
+  "title": "Delivery hub",
+  "url": "/delivery",
+  "headings": [
+   "Late for the due time or SLA",
+   "Delivery proofs waiting for approval",
+   "Failed, not returned to the sender",
+   "Drivers holding cash over the limit"
+  ],
+  "kpis": [
+   "Late 0",
+   "Proofs waiting for approval 0",
+   "Failed, not returned 0",
+   "High cash on hand 0"
+  ],
+  "tabs": [
+   "Exceptions",
+   "Import orders",
+   "Driver earnings",
+   "Settings"
+  ],
+  "buttons": [
+   "Auto-assign"
+  ],
+  "fields": [],
+  "tables": [],
+  "empties": [
+   "None"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Auto-assign",
+    "x": 1228.09375,
+    "y": 75.796875,
+    "w": 107.90625,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Delivery hub",
+    "x": 256,
+    "y": 78.984375,
+    "w": 118.421875,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Exceptions | Import orders | Driver earnings | Settings",
+    "x": 256,
+    "y": 130.1875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "kpis",
+    "label": "Late 0 | Proofs waiting for approval 0 | Failed, not returned 0 | High cash on hand 0",
+    "x": 256,
+    "y": 183.578125,
+    "w": 1080,
+    "h": 91.578125
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 1003
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-030.png",
+  "route": "/delivery",
+  "company": "التوصيل",
+  "errors": []
+ },
+ "W-031": {
+  "title": "Road freight",
+  "url": "/freight",
+  "headings": [],
+  "kpis": [
+   "Open 1",
+   "No truck or carrier 0",
+   "On the road 0",
+   "With carriers 0"
+  ],
+  "tabs": [
+   "Shipments",
+   "Exceptions",
+   "Trip profit",
+   "Carriers",
+   "Settings"
+  ],
+  "buttons": [
+   "New transport order",
+   "WB-16920"
+  ],
+  "fields": [
+   {
+    "label": "From",
+    "type": "date",
+    "required": false
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "Open",
+     "Delivered",
+     "Problems",
+     "All"
+    ],
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Waybill",
+     "Customer",
+     "From → To",
+     "Loading",
+     "Deliver by",
+     "Load",
+     "Truck / carrier",
+     "Stage",
+     "Status"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Road freight",
+    "x": 256,
+    "y": 75.796875,
+    "w": 115.5,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Shipments | Exceptions | Trip profit | Carriers | Settings",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "kpis",
+    "label": "Open 1 | No truck or carrier 0 | On the road 0 | With carriers 0",
+    "x": 256,
+    "y": 177.1875,
+    "w": 1080,
+    "h": 91.578125
+   },
+   {
+    "kind": "field",
+    "label": "Status Open Delivered Problems All",
+    "x": 430,
+    "y": 298.453125,
+    "w": 102,
+    "h": 63.796875
+   },
+   {
+    "kind": "field",
+    "label": "From",
+    "x": 273,
+    "y": 297.765625,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "New transport order",
+    "x": 540,
+    "y": 311.15625,
+    "w": 161.625,
+    "h": 38.390625
+   },
+   {
+    "kind": "field",
+    "label": "Open Delivered Problems All",
+    "x": 430,
+    "y": 323.25,
+    "w": 102,
+    "h": 39
+   },
+   {
+    "kind": "table",
+    "label": "Waybill | Customer | From → To | Loading | Deliver by | Load | Truck / carrier | Stage | Status",
+    "x": 274,
+    "y": 375.953125,
+    "w": 1283.671875,
+    "h": 83.375
+   },
+   {
+    "kind": "button",
+    "label": "WB-16920",
+    "x": 286,
+    "y": 426.53125,
+    "w": 69.203125,
+    "h": 22.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Freight",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-031.png",
+  "route": "/freight",
+  "company": "النقل البري",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-032": {
+  "title": "Pour schedule",
+  "url": "/concrete",
+  "headings": [
+   "Today's pours",
+   "Mixers"
+  ],
+  "kpis": [
+   "Scheduled today 12 m³",
+   "Poured today 0 m³",
+   "Mixers working / available 0 / 0",
+   "Average waiting on site —"
+  ],
+  "tabs": [
+   "Schedule",
+   "Exceptions",
+   "Waiting report",
+   "Settings"
+  ],
+  "buttons": [
+   "New pour order",
+   "RM-16920 Scheduled برج الريم، الشرق · C35 · 12 m³",
+   "1 MX-169200",
+   "2"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date"
+   }
+  ],
+  "tables": [],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Scheduled",
+   "Off shift"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "New pour order",
+    "x": 1205.0625,
+    "y": 76.796875,
+    "w": 130.9375,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Pour schedule",
+    "x": 256,
+    "y": 79.984375,
+    "w": 133.6875,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Schedule | Exceptions | Waiting report | Settings",
+    "x": 256,
+    "y": 132.1875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "kpis",
+    "label": "Scheduled today 12 m³ | Poured today 0 m³ | Mixers working / available 0 / 0 | Average waiting on site —",
+    "x": 256,
+    "y": 185.578125,
+    "w": 1080,
+    "h": 91.578125
+   },
+   {
+    "kind": "button",
+    "label": "1 MX-169200",
+    "x": 565.875,
+    "y": 373.75,
+    "w": 260,
+    "h": 22
+   },
+   {
+    "kind": "button",
+    "label": "2",
+    "x": 604.875,
+    "y": 399.75,
+    "w": 260,
+    "h": 22
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Pour schedule",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-032.png",
+  "route": "/concrete",
+  "company": "الخرسانة",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-033": {
+  "title": "Staffing board",
+  "url": "/staffing",
+  "headings": [
+   "Request coverage"
+  ],
+  "kpis": [
+   "Active requests 1",
+   "Covered in Wednesday 09/12 1 / 2",
+   "Checked in 0 / 1",
+   "Days waiting for customer approval 0"
+  ],
+  "tabs": [
+   "Coverage",
+   "Timesheet",
+   "Exceptions",
+   "Shift horizon",
+   "Settings"
+  ],
+  "buttons": [
+   "›",
+   "‹",
+   "New supply request",
+   "SR-16920"
+  ],
+  "fields": [
+   {
+    "label": "From day",
+    "type": "date"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Order",
+     "Wednesday 09/12",
+     "Thursday 10/12",
+     "Friday 11/12",
+     "Saturday 12/12",
+     "Sunday 13/12",
+     "Monday 14/12",
+     "Tuesday 15/12"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Active"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "New supply request",
+    "x": 1176.9375,
+    "y": 76.796875,
+    "w": 159.0625,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "‹",
+    "x": 1142.984375,
+    "y": 80.59375,
+    "w": 25.953125,
+    "h": 30.796875
+   },
+   {
+    "kind": "button",
+    "label": "›",
+    "x": 952.03125,
+    "y": 80.59375,
+    "w": 25.953125,
+    "h": 30.796875
+   },
+   {
+    "kind": "title",
+    "label": "Staffing board",
+    "x": 256,
+    "y": 79.984375,
+    "w": 134.328125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Coverage | Timesheet | Exceptions | Shift horizon | Settings",
+    "x": 256,
+    "y": 132.1875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "kpis",
+    "label": "Active requests 1 | Covered in Wednesday 09/12 1 / 2 | Checked in 0 / 1 | Days waiting for customer approval 0",
+    "x": 256,
+    "y": 185.578125,
+    "w": 1080,
+    "h": 91.578125
+   },
+   {
+    "kind": "table",
+    "label": "Order | Wednesday 09/12 | Thursday 10/12 | Friday 11/12 | Saturday 12/12 | Sunday 13/12 | Monday 14/12 | Tuesday 15/12",
+    "x": 274,
+    "y": 344.75,
+    "w": 1044,
+    "h": 105.765625
+   },
+   {
+    "kind": "button",
+    "label": "SR-16920",
+    "x": 286,
+    "y": 394.9375,
+    "w": 65.609375,
+    "h": 22.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Staffing board",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-033.png",
+  "route": "/staffing",
+  "company": "توريد",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-034": {
+  "title": "Company fleet",
+  "url": "/internal",
+  "headings": [
+   "Vehicle bookings"
+  ],
+  "kpis": [
+   "Available now 1",
+   "On a trip 0",
+   "Requests waiting for approval 0",
+   "Approved, no vehicle 0"
+  ],
+  "tabs": [
+   "Vehicles today",
+   "Orders",
+   "Exceptions",
+   "Who was driving?",
+   "Keys",
+   "Cost by department",
+   "Monthly charge-back",
+   "Departments",
+   "Settings"
+  ],
+  "buttons": [
+   "›",
+   "‹",
+   "VR-1"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Vehicle",
+     "Now",
+     "Meter",
+     "Today's bookings"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Available",
+   "Vehicle allocated"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "‹",
+    "x": 1310.046875,
+    "y": 80.59375,
+    "w": 25.953125,
+    "h": 30.796875
+   },
+   {
+    "kind": "button",
+    "label": "›",
+    "x": 1119.09375,
+    "y": 80.59375,
+    "w": 25.953125,
+    "h": 30.796875
+   },
+   {
+    "kind": "title",
+    "label": "Company fleet",
+    "x": 256,
+    "y": 79.984375,
+    "w": 136.3125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Vehicles today | Orders | Exceptions | Who was driving? | Keys | Cost by department | Monthly charge-back | Departments | Settings",
+    "x": 256,
+    "y": 132.1875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "kpis",
+    "label": "Available now 1 | On a trip 0 | Requests waiting for approval 0 | Approved, no vehicle 0",
+    "x": 256,
+    "y": 185.578125,
+    "w": 1080,
+    "h": 91.578125
+   },
+   {
+    "kind": "table",
+    "label": "Vehicle | Now | Meter | Today's bookings",
+    "x": 274,
+    "y": 344.75,
+    "w": 1044,
+    "h": 83.375
+   },
+   {
+    "kind": "button",
+    "label": "VR-1",
+    "x": 739.921875,
+    "y": 394.9375,
+    "w": 31.265625,
+    "h": 22.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Company fleet",
+   "Vehicle requests",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-034.png",
+  "route": "/internal",
+  "company": "الداخلي",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-035": {
+  "title": "Vehicle requests",
+  "url": "/requests",
+  "headings": [
+   "My orders"
+  ],
+  "kpis": [],
+  "tabs": [],
+  "buttons": [
+   "Request a vehicle",
+   "VR-1"
+  ],
+  "fields": [],
+  "tables": [
+   {
+    "columns": [
+     "Order",
+     "Purpose",
+     "Period",
+     "Requested",
+     "Vehicle",
+     "Status"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "With driver",
+   "Vehicle allocated"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "Request a vehicle",
+    "x": 1191.859375,
+    "y": 75.796875,
+    "w": 144.140625,
+    "h": 38.390625
+   },
+   {
+    "kind": "title",
+    "label": "Vehicle requests",
+    "x": 256,
+    "y": 78.984375,
+    "w": 155.75,
+    "h": 32
+   },
+   {
+    "kind": "table",
+    "label": "Order | Purpose | Period | Requested | Vehicle | Status",
+    "x": 274,
+    "y": 220.171875,
+    "w": 1044,
+    "h": 83.375
+   },
+   {
+    "kind": "button",
+    "label": "VR-1",
+    "x": 286,
+    "y": 270.75,
+    "w": 31.265625,
+    "h": 22.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Company fleet",
+   "Vehicle requests",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-035.png",
+  "route": "/requests",
+  "company": "الداخلي",
+  "errors": []
+ },
+ "W-036": {
+  "title": "Daily distribution",
+  "url": "/distribution",
+  "headings": [
+   "Routes"
+  ],
+  "kpis": [
+   "Routes 1",
+   "Stops done 0 / 2",
+   "Cash collected / due 0.000 KWD / 0.000",
+   "Waiting for cash settlement 0"
+  ],
+  "tabs": [
+   "Today's routes",
+   "Exceptions",
+   "Distribution report",
+   "Products",
+   "Batches and expiry"
+  ],
+  "buttons": [
+   "›",
+   "‹",
+   "New route",
+   "DR-1"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Route",
+     "Vehicle",
+     "Driver",
+     "Window",
+     "Stops",
+     "Cash",
+     "Status"
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Planned"
+  ],
+  "markers": [
+   {
+    "kind": "button",
+    "label": "New route",
+    "x": 1238.875,
+    "y": 76.796875,
+    "w": 97.125,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "‹",
+    "x": 1204.921875,
+    "y": 80.59375,
+    "w": 25.953125,
+    "h": 30.796875
+   },
+   {
+    "kind": "button",
+    "label": "›",
+    "x": 1013.96875,
+    "y": 80.59375,
+    "w": 25.953125,
+    "h": 30.796875
+   },
+   {
+    "kind": "title",
+    "label": "Daily distribution",
+    "x": 256,
+    "y": 79.984375,
+    "w": 162.3125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's routes | Exceptions | Distribution report | Products | Batches and expiry",
+    "x": 256,
+    "y": 132.1875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "kpis",
+    "label": "Routes 1 | Stops done 0 / 2 | Cash collected / due 0.000 KWD / 0.000 | Waiting for cash settlement 0",
+    "x": 256,
+    "y": 185.578125,
+    "w": 1080,
+    "h": 91.578125
+   },
+   {
+    "kind": "table",
+    "label": "Route | Vehicle | Driver | Window | Stops | Cash | Status",
+    "x": 274,
+    "y": 344.75,
+    "w": 1044,
+    "h": 83.375
+   },
+   {
+    "kind": "button",
+    "label": "DR-1",
+    "x": 286,
+    "y": 395.328125,
+    "w": 32.140625,
+    "h": 22.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Daily distribution",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-036.png",
+  "route": "/distribution",
+  "company": "التوزيع اليومي",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-037": {
+  "title": "Cold chain",
+  "url": "/coldchain",
+  "headings": [
+   "Temperature out of range",
+   "No recent reading",
+   "Outside the delivery window",
+   "Expiry",
+   "Damaged goods at delivery"
+  ],
+  "kpis": [
+   "Readings out of range (7 days) 0",
+   "Refrigerated routes without a recent reading 0",
+   "Deliveries late for the window 0",
+   "Items expiring 0"
+  ],
+  "tabs": [
+   "Exceptions",
+   "Indicators"
+  ],
+  "buttons": [],
+  "fields": [],
+  "tables": [],
+  "empties": [
+   "None"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Cold chain",
+    "x": 256,
+    "y": 75.796875,
+    "w": 98.53125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Exceptions | Indicators",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "kpis",
+    "label": "Readings out of range (7 days) 0 | Refrigerated routes without a recent reading 0 | Deliveries late for the window 0 | Items expiring 0",
+    "x": 256,
+    "y": 177.1875,
+    "w": 1080,
+    "h": 110.765625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 1378
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Daily distribution",
+   "Cold chain",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-037.png",
+  "route": "/coldchain",
+  "company": "المبرد",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-038": {
+  "title": "Courier and express",
+  "url": "/courier",
+  "headings": [],
+  "kpis": [
+   "At stations 3",
+   "Between stations 0",
+   "With couriers 0",
+   "Waiting to return to sender 0"
+  ],
+  "tabs": [
+   "Shipments",
+   "Scanning at the station",
+   "Exceptions",
+   "Indicators",
+   "Stations"
+  ],
+  "buttons": [
+   "Search",
+   "New shipment",
+   "AWB-169202",
+   "AWB-169201",
+   "AWB-169200"
+  ],
+  "fields": [
+   {
+    "label": "Waybill or recipient's or sender's mobile",
+    "type": "text"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Waybill",
+     "Sender",
+     "Recipient",
+     "Service",
+     "Pieces",
+     "Location",
+     "Attempts",
+     "Time",
+     "Status"
+    ],
+    "rows": 3
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "At the station",
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Courier and express",
+    "x": 256,
+    "y": 75.796875,
+    "w": 187.765625,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Shipments | Scanning at the station | Exceptions | Indicators | Stations",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "kpis",
+    "label": "At stations 3 | Between stations 0 | With couriers 0 | Waiting to return to sender 0",
+    "x": 256,
+    "y": 177.1875,
+    "w": 1080,
+    "h": 91.578125
+   },
+   {
+    "kind": "button",
+    "label": "New shipment",
+    "x": 664.359375,
+    "y": 297.765625,
+    "w": 123.78125,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Search",
+    "x": 583,
+    "y": 297.765625,
+    "w": 73.359375,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Waybill | Sender | Recipient | Service | Pieces | Location | Attempts | Time | Status",
+    "x": 274,
+    "y": 349.15625,
+    "w": 1044,
+    "h": 236.53125
+   },
+   {
+    "kind": "button",
+    "label": "AWB-169202",
+    "x": 286,
+    "y": 410.53125,
+    "w": 86.53125,
+    "h": 22.390625
+   },
+   {
+    "kind": "button",
+    "label": "AWB-169201",
+    "x": 286,
+    "y": 476.3125,
+    "w": 86.53125,
+    "h": 22.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Courier",
+   "Warehouses",
+   "Store orders",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-038.png",
+  "route": "/courier",
+  "company": "البريد",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-039": {
+  "title": "Warehouses",
+  "url": "/warehouse",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Stock",
+   "Pickup",
+   "Picking orders",
+   "Exceptions",
+   "Report",
+   "Warehouses and products"
+  ],
+  "buttons": [],
+  "fields": [
+   {
+    "label": "Product, location or customer",
+    "type": "text"
+   }
+  ],
+  "tables": [],
+  "empties": [
+   "No stock"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Warehouses",
+    "x": 256,
+    "y": 75.796875,
+    "w": 115.984375,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Stock | Pickup | Picking orders | Exceptions | Report | Warehouses and products",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Courier",
+   "Warehouses",
+   "Store orders",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-039.png",
+  "route": "/warehouse",
+  "company": "البريد",
+  "errors": []
+ },
+ "W-040": {
+  "title": "Store orders",
+  "url": "/ecommerce",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Orders",
+   "Entry and import",
+   "Exceptions",
+   "Store statement",
+   "Stores and keys"
+  ],
+  "buttons": [],
+  "fields": [
+   {
+    "label": "Store",
+    "type": "select",
+    "options": [
+     "All stores"
+    ]
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Received",
+     "Being prepared",
+     "Ready to ship",
+     "Waiting for the driver",
+     "Out for delivery",
+     "Handed over",
+     "Delivery failed",
+     "Returning to the store",
+     "Returned to the store",
+     "Cancelled"
+    ]
+   },
+   {
+    "label": "Order number, waybill or phone",
+    "type": "text"
+   }
+  ],
+  "tables": [],
+  "empties": [
+   "No orders"
+  ],
+  "alerts": [],
+  "badges": [],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Store orders",
+    "x": 256,
+    "y": 75.796875,
+    "w": 116.03125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Orders | Entry and import | Exceptions | Store statement | Stores and keys",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Received Being prepared Ready to ship",
+    "x": 382,
+    "y": 194.1875,
+    "w": 179,
+    "h": 39
+   },
+   {
+    "kind": "field",
+    "label": "All stores",
+    "x": 273,
+    "y": 194.1875,
+    "w": 101,
+    "h": 39
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Delivery hub",
+   "Courier",
+   "Warehouses",
+   "Store orders",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-040.png",
+  "route": "/ecommerce",
+  "company": "البريد",
+  "errors": []
+ },
+ "W-041": {
+  "title": "School transport",
+  "url": "/school",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Today's trips",
+   "Lines and students",
+   "Absence notices",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "Generate today's trips",
+   "Students"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Departure",
+     "Line",
+     "School",
+     "Bus, driver and attendant",
+     "Status",
+     "Students",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "To homes",
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "School transport",
+    "x": 256,
+    "y": 75.796875,
+    "w": 156.1875,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's trips | Lines and students | Absence notices | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Generate today's trips",
+    "x": 430,
+    "y": 207.578125,
+    "w": 168.953125,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Departure | Line | School | Bus, driver and attendant | Status | Students | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Students",
+    "x": 1219.59375,
+    "y": 322.5625,
+    "w": 74.46875,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "School transport",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-041.png",
+  "route": "/school",
+  "company": "المدرسي",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-042": {
+  "title": "Taxi and limousine",
+  "url": "/taxi",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Today's bookings",
+   "Cars and fares",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New booking",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Time",
+     "Booking",
+     "Rider",
+     "From → To",
+     "Class",
+     "Driver and car",
+     "Status",
+     "Fare",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Taxi and limousine",
+    "x": 256,
+    "y": 75.796875,
+    "w": 175.3125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's bookings | Cars and fares | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 549.59375,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "New booking",
+    "x": 430,
+    "y": 207.578125,
+    "w": 111.59375,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Time | Booking | Rider | From → To | Class | Driver and car | Status | Fare | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1244.046875,
+    "y": 322.5625,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Taxi and limousine",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-042.png",
+  "route": "/taxi",
+  "company": "التاكسي",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-043": {
+  "title": "Tour buses",
+  "url": "/tour",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Trips",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New trip",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "From",
+    "type": "date",
+    "required": false
+   },
+   {
+    "label": "To",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Trip",
+     "Customer and group",
+     "From → To",
+     "Departure",
+     "Return",
+     "Passengers / seats",
+     "Status",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Ready"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Tour buses",
+    "x": 256,
+    "y": 75.796875,
+    "w": 101.875,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Trips | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "To",
+    "x": 430,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "field",
+    "label": "From",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 678.25,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "New trip",
+    "x": 587,
+    "y": 207.578125,
+    "w": 83.25,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Trip | Customer and group | From → To | Departure | Return | Passengers / seats | Status | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 104.96875
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1249.03125,
+    "y": 329.546875,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Tour buses",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-043.png",
+  "route": "/tour",
+  "company": "السياحي",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-044": {
+  "title": "Oil and gas services",
+  "url": "/oilgas",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Today's trips",
+   "Sites",
+   "Journey management",
+   "Report"
+  ],
+  "buttons": [
+   "New journey plan",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Departure",
+     "Trip",
+     "Site",
+     "Purpose",
+     "Driver and vehicle",
+     "Expected arrival",
+     "Check-ins",
+     "Status",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "H2S",
+   "Ready"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Oil and gas services",
+    "x": 256,
+    "y": 75.796875,
+    "w": 185.734375,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's trips | Sites | Journey management | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 577.21875,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "New journey plan",
+    "x": 430,
+    "y": 207.578125,
+    "w": 139.21875,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Departure | Trip | Site | Purpose | Driver and vehicle | Expected arrival | Check-ins | Status | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1251.921875,
+    "y": 322.5625,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Oil and gas",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-044.png",
+  "route": "/oilgas",
+  "company": "النفط",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-045": {
+  "title": "Staff transport",
+  "url": "/shuttle",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Today's trips",
+   "Lines and riders",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "Generate today's trips",
+   "Passengers"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Departure",
+     "Line",
+     "Customer",
+     "Bus and driver",
+     "Status",
+     "Passengers",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "From work",
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Staff transport",
+    "x": 256,
+    "y": 75.796875,
+    "w": 138.765625,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's trips | Lines and riders | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Generate today's trips",
+    "x": 430,
+    "y": 207.578125,
+    "w": 168.953125,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Departure | Line | Customer | Bus and driver | Status | Passengers | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Passengers",
+    "x": 1195.140625,
+    "y": 322.5625,
+    "w": 88.828125,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Staff transport",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-045.png",
+  "route": "/shuttle",
+  "company": "الموظفين",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-046": {
+  "title": "Equipment rental",
+  "url": "/equipment",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Work days",
+   "Rental contracts",
+   "Equipment",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "Record and approve"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Contract",
+     "Day",
+     "Equipment",
+     "Customer and site",
+     "Operator",
+     "Status",
+     "Meter",
+     "Hours",
+     "Approved",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Equipment rental",
+    "x": 256,
+    "y": 75.796875,
+    "w": 163.5625,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Work days | Rental contracts | Equipment | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 1046,
+    "h": 65.1875
+   },
+   {
+    "kind": "table",
+    "label": "Contract | Day | Equipment | Customer and site | Operator | Status | Meter | Hours | Approved | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1146.765625,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Record and approve",
+    "x": 1270.1875,
+    "y": 322.5625,
+    "w": 138.578125,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Equipment rental",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-046.png",
+  "route": "/equipment",
+  "company": "المعدات",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-047": {
+  "title": "Cranes and lift plans",
+  "url": "/cranes",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Today's lifts",
+   "Cranes and load charts",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New lift plan",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Time",
+     "Plan",
+     "Customer and site",
+     "Crane",
+     "Load",
+     "Radius",
+     "Utilisation",
+     "Status",
+     ""
+    ],
+    "rows": 2
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Critical, approved",
+   "80%",
+   "Planned",
+   "50%"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Cranes and lift plans",
+    "x": 256,
+    "y": 75.796875,
+    "w": 193.328125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's lifts | Cranes and load charts | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 547,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "New lift plan",
+    "x": 430,
+    "y": 207.578125,
+    "w": 109,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Time | Plan | Customer and site | Crane | Load | Radius | Utilisation | Status | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 170.75
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1241.625,
+    "y": 329.546875,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Equipment rental",
+   "Cranes",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-047.png",
+  "route": "/cranes",
+  "company": "الرافعات",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-048": {
+  "title": "Waste collection",
+  "url": "/waste",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Today's patrols",
+   "Lines and collection points",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "Generate today's patrols",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Start",
+     "Line",
+     "Compactor and driver",
+     "Status",
+     "Checkpoints",
+     "Containers",
+     "Landfill",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "General waste",
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Waste collection",
+    "x": 256,
+    "y": 75.796875,
+    "w": 155.34375,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's patrols | Lines and collection points | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 622.515625,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Generate today's patrols",
+    "x": 430,
+    "y": 207.578125,
+    "w": 184.515625,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Start | Line | Compactor and driver | Status | Checkpoints | Containers | Landfill | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1240.203125,
+    "y": 322.5625,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Waste collection",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-048.png",
+  "route": "/waste",
+  "company": "النفايات",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-049": {
+  "title": "Utility works",
+  "url": "/utilities",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Work orders",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New work order",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Order",
+     "Work",
+     "Site",
+     "Report",
+     "Arrive by",
+     "Crew",
+     "Status",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Urgent",
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Utility works",
+    "x": 256,
+    "y": 75.796875,
+    "w": 119.5,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Work orders | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 567.75,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "New work order",
+    "x": 430,
+    "y": 207.578125,
+    "w": 129.75,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Order | Work | Site | Report | Arrive by | Crew | Status | ",
+    "x": 274,
+    "y": 294.765625,
+    "w": 1044,
+    "h": 127.359375
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1249.890625,
+    "y": 363.140625,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Utility works",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-049.png",
+  "route": "/utilities",
+  "company": "المرافق",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-050": {
+  "title": "Security patrols",
+  "url": "/security",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Today's patrols",
+   "Sites and checkpoints",
+   "Incidents",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "Generate today's patrols",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Time",
+     "Site",
+     "Guard",
+     "Status",
+     "Checkpoints",
+     "Incidents",
+     ""
+    ],
+    "rows": 2
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Security patrols",
+    "x": 256,
+    "y": 75.796875,
+    "w": 149.328125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's patrols | Sites and checkpoints | Incidents | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 622.515625,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Generate today's patrols",
+    "x": 430,
+    "y": 207.578125,
+    "w": 184.515625,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Time | Site | Guard | Status | Checkpoints | Incidents | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 170.75
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1202.78125,
+    "y": 329.546875,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Security patrols",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-050.png",
+  "route": "/security",
+  "company": "الحراسة",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-051": {
+  "title": "Pest and rodent control",
+  "url": "/pest",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Orders",
+   "Pesticide log",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New pest control order",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Order",
+     "Customer and site",
+     "Service",
+     "Time",
+     "Technician",
+     "Status",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Pest and rodent control",
+    "x": 256,
+    "y": 75.796875,
+    "w": 219.828125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Orders | Pesticide log | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 611.84375,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "New pest control order",
+    "x": 430,
+    "y": 207.578125,
+    "w": 173.84375,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Order | Customer and site | Service | Time | Technician | Status | ",
+    "x": 274,
+    "y": 294.765625,
+    "w": 1044,
+    "h": 104.96875
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1230.609375,
+    "y": 351.9375,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Pest control",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-051.png",
+  "route": "/pest",
+  "company": "الحشرات",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-052": {
+  "title": "Landscaping and maintenance",
+  "url": "/landscape",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Today's visits",
+   "Gardens and contracts",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "Generate today's visits",
+   "Extra visit",
+   "Refresh",
+   "Open"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date",
+    "required": false
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Time",
+     "Garden",
+     "Crew leader",
+     "Status",
+     "Services",
+     "Irrigation",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Scheduled"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Landscaping and maintenance",
+    "x": 256,
+    "y": 75.796875,
+    "w": 286.109375,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Today's visits | Gardens and contracts | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "Day",
+    "x": 273,
+    "y": 194.1875,
+    "w": 149,
+    "h": 65.1875
+   },
+   {
+    "kind": "button",
+    "label": "Refresh",
+    "x": 710.5625,
+    "y": 207.578125,
+    "w": 78.5,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Extra visit",
+    "x": 610.90625,
+    "y": 207.578125,
+    "w": 91.65625,
+    "h": 38.390625
+   },
+   {
+    "kind": "button",
+    "label": "Generate today's visits",
+    "x": 430,
+    "y": 207.578125,
+    "w": 172.90625,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Time | Garden | Crew leader | Status | Services | Irrigation | ",
+    "x": 274,
+    "y": 272.375,
+    "w": 1044,
+    "h": 104.96875
+   },
+   {
+    "kind": "button",
+    "label": "Open",
+    "x": 1240.359375,
+    "y": 329.546875,
+    "w": 53.265625,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Landscaping",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-052.png",
+  "route": "/landscape",
+  "company": "الحدائق",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-053": {
+  "title": "Car rental",
+  "url": "/rental",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Bookings and contracts",
+   "Cars",
+   "Violations",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New booking",
+   "Manage"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Booked",
+     "With the customer",
+     "Return overdue",
+     "Returned",
+     "Cancelled"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Contract",
+     "Car",
+     "Renter",
+     "Pickup",
+     "Return",
+     "Price",
+     "Status",
+     "Total",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Booked"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Car rental",
+    "x": 256,
+    "y": 75.796875,
+    "w": 93.453125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Bookings and contracts | Cars | Violations | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Booked With the customer Return overd",
+    "x": 392.59375,
+    "y": 194.1875,
+    "w": 158,
+    "h": 39
+   },
+   {
+    "kind": "button",
+    "label": "New booking",
+    "x": 273,
+    "y": 194.484375,
+    "w": 111.59375,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Contract | Car | Renter | Pickup | Return | Price | Status | Total | ",
+    "x": 274,
+    "y": 246.1875,
+    "w": 1044,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Manage",
+    "x": 1233.171875,
+    "y": 296.375,
+    "w": 67.75,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Car rental",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-053.png",
+  "route": "/rental",
+  "company": "تأجير السيارات",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-054": {
+  "title": "Technical service",
+  "url": "/service",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Check-ins",
+   "Today's board",
+   "Preventive maintenance",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New call",
+   "Manage"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Waiting for a technician",
+     "Visit booked",
+     "Technician on site",
+     "Needs another visit",
+     "Ready to close",
+     "Closed",
+     "Cancelled"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Report",
+     "Customer and site",
+     "Type",
+     "Problem",
+     "Priority",
+     "Response by",
+     "Technician",
+     "Status",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Urgent",
+   "Visit booked"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Technical service",
+    "x": 256,
+    "y": 75.796875,
+    "w": 161.53125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Check-ins | Today's board | Preventive maintenance | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Waiting for a technician Visit booked",
+    "x": 364.640625,
+    "y": 194.1875,
+    "w": 189,
+    "h": 39
+   },
+   {
+    "kind": "button",
+    "label": "New call",
+    "x": 273,
+    "y": 194.484375,
+    "w": 83.640625,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Report | Customer and site | Type | Problem | Priority | Response by | Technician | Status | ",
+    "x": 274,
+    "y": 246.1875,
+    "w": 1077.375,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Manage",
+    "x": 1271.625,
+    "y": 296.375,
+    "w": 67.75,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Technical service",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-054.png",
+  "route": "/service",
+  "company": "الصيانة الفنية",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-055": {
+  "title": "Furniture moving",
+  "url": "/moving",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Moving orders",
+   "Today's board",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New moving order",
+   "Manage"
+  ],
+  "fields": [
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Waiting for survey and price",
+     "Waiting for the customer's reply",
+     "Waiting for crew booking",
+     "Crew booked",
+     "Moving",
+     "Arrived, ready to close",
+     "Closed",
+     "Cancelled"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Order",
+     "Customer",
+     "From → To",
+     "Volume",
+     "Moving date",
+     "Price",
+     "Status",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Crew booked"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Furniture moving",
+    "x": 256,
+    "y": 75.796875,
+    "w": 160.8125,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Moving orders | Today's board | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Waiting for survey and price Waiting ",
+    "x": 425.40625,
+    "y": 194.1875,
+    "w": 220,
+    "h": 39
+   },
+   {
+    "kind": "button",
+    "label": "New moving order",
+    "x": 273,
+    "y": 194.484375,
+    "w": 144.40625,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Order | Customer | From → To | Volume | Moving date | Price | Status | ",
+    "x": 274,
+    "y": 246.1875,
+    "w": 1044,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Manage",
+    "x": 1231.015625,
+    "y": 296.375,
+    "w": 67.75,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Furniture moving",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-055.png",
+  "route": "/moving",
+  "company": "الأثاث",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-056": {
+  "title": "Containers and ports",
+  "url": "/containers",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Containers",
+   "Where the containers are",
+   "Today's trips",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New container",
+   "Manage"
+  ],
+  "fields": [
+   {
+    "label": "Container or B/L number",
+    "type": "text"
+   },
+   {
+    "label": "Status",
+    "type": "select",
+    "options": [
+     "All statuses",
+     "Waiting for pickup",
+     "On the road",
+     "At the customer",
+     "Returned, ready to close",
+     "Closed",
+     "Cancelled"
+    ]
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Number",
+     "Container",
+     "Type",
+     "Customer",
+     "Line and bill of lading",
+     "Last free day",
+     "Return by",
+     "Status",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Waiting for pickup"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Containers and ports",
+    "x": 256,
+    "y": 75.796875,
+    "w": 196.546875,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Containers | Where the containers are | Today's trips | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "field",
+    "label": "All statuses Waiting for pickup On the road At the",
+    "x": 630,
+    "y": 194.1875,
+    "w": 196,
+    "h": 39
+   },
+   {
+    "kind": "button",
+    "label": "New container",
+    "x": 273,
+    "y": 194.484375,
+    "w": 121,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Number | Container | Type | Customer | Line and bill of lading | Last free day | Return by | Status | ",
+    "x": 274,
+    "y": 246.1875,
+    "w": 1070.453125,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Manage",
+    "x": 1264.703125,
+    "y": 296.375,
+    "w": 67.75,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Containers",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-056.png",
+  "route": "/containers",
+  "company": "الحاويات",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ },
+ "W-057": {
+  "title": "Water, diesel and fuel tankers",
+  "url": "/tankers",
+  "headings": [],
+  "kpis": [],
+  "tabs": [
+   "Orders",
+   "Today's board",
+   "Standing orders",
+   "Tankers",
+   "Exceptions",
+   "Report"
+  ],
+  "buttons": [
+   "New request",
+   "Manage"
+  ],
+  "fields": [
+   {
+    "label": "Day",
+    "type": "date"
+   }
+  ],
+  "tables": [
+   {
+    "columns": [
+     "Order",
+     "Time",
+     "Customer and site",
+     "Product",
+     "Requested",
+     "Unloaded",
+     "Tanker",
+     "Status",
+     ""
+    ],
+    "rows": 1
+   }
+  ],
+  "empties": [],
+  "alerts": [],
+  "badges": [
+   "Assigned"
+  ],
+  "markers": [
+   {
+    "kind": "title",
+    "label": "Water, diesel and fuel tankers",
+    "x": 256,
+    "y": 75.796875,
+    "w": 280.265625,
+    "h": 32
+   },
+   {
+    "kind": "tabs",
+    "label": "Orders | Today's board | Standing orders | Tankers | Exceptions | Report",
+    "x": 256,
+    "y": 123.796875,
+    "w": 1080,
+    "h": 41.390625
+   },
+   {
+    "kind": "button",
+    "label": "New request",
+    "x": 273,
+    "y": 195.1875,
+    "w": 109.71875,
+    "h": 38.390625
+   },
+   {
+    "kind": "table",
+    "label": "Order | Time | Customer and site | Product | Requested | Unloaded | Tanker | Status | ",
+    "x": 274,
+    "y": 247.578125,
+    "w": 1044,
+    "h": 90.984375
+   },
+   {
+    "kind": "button",
+    "label": "Manage",
+    "x": 1238.0625,
+    "y": 297.765625,
+    "w": 67.75,
+    "h": 30.796875
+   }
+  ],
+  "page": {
+   "w": 1360,
+   "h": 860
+  },
+  "nav": [
+   "Dispatch board",
+   "Tasks",
+   "Tankers",
+   "Live map",
+   "Vehicles",
+   "Tracking devices",
+   "Vehicle alerts",
+   "Drivers",
+   "Documents",
+   "Maintenance",
+   "Expenses",
+   "Customers",
+   "Contracts",
+   "Invoices",
+   "Receivables",
+   "Reports",
+   "Settings"
+  ],
+  "file": "W-057.png",
+  "route": "/tankers",
+  "company": "صهاريج",
+  "errors": [
+   "Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message or use the non-minified dev environment for full errors and additional helpful warnings."
+  ]
+ }
+}
