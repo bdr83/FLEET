@@ -6,6 +6,7 @@ import 'deliver.dart';
 import 'stop.dart';
 import 'ticket.dart';
 import 'theme.dart';
+import 'widgets.dart';
 
 class TaskScreen extends StatelessWidget {
   const TaskScreen({super.key, required this.taskId});
@@ -22,12 +23,29 @@ class TaskScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t.ref ?? 'المهمة')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Wrap(spacing: 8, children: [
-          Chip(label: Text(statusLabels[t.status] ?? t.status)),
-          if (t.stage != null) Chip(label: Text(stageLabels[t.stage] ?? t.stage!), avatar: const Icon(Icons.flag_outlined, size: 18)),
-          if (t.hasProof) const Chip(label: Text('الإثبات مسجّل'), avatar: Icon(Icons.verified_outlined, size: 18)),
-          if (s.queue.hasPendingFor(t.id)) const Chip(label: Text('بانتظار الإرسال'), avatar: Icon(Icons.schedule_send, size: 18)),
-        ]),
+        Card(
+          color: fromPlace(t) == null && !t.isDelivery ? Colors.transparent : null,
+          child: Padding(
+            padding: fromPlace(t) == null && !t.isDelivery ? EdgeInsets.zero : const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Chip(label: Text(statusLabels[t.status] ?? t.status), backgroundColor: fromPlace(t) == null && !t.isDelivery ? null : Theme.of(context).colorScheme.surfaceContainerLowest),
+                if (t.stage != null) Chip(label: Text(stageLabels[t.stage] ?? t.stage!), avatar: const Icon(Icons.flag_outlined, size: 18), backgroundColor: Theme.of(context).colorScheme.primaryContainer),
+                if (t.hasProof) Chip(label: const Text('الإثبات مسجّل'), avatar: const Icon(Icons.verified_outlined, size: 18), backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest),
+                if (s.queue.hasPendingFor(t.id)) Chip(label: const Text('بانتظار الإرسال'), avatar: const Icon(Icons.schedule_send, size: 18), backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest),
+              ]),
+              // the route only where a trip has two ends; other sectors keep the screen short for their own cards
+              if (fromPlace(t) != null) ...[
+                const SizedBox(height: 16),
+                RouteLine(from: fromPlace(t), to: toPlace(t), fromNote: 'الاستلام', toNote: t.windowTo != null ? 'حتى ${kwTime(t.windowTo)}' : 'التسليم'),
+              ],
+              if (t.isDelivery && t.status != 'failed' && t.status != 'completed') ...[
+                const SizedBox(height: 20),
+                StageSteps(labels: deliverySteps, current: deliveryStep(t)),
+              ],
+            ]),
+          ),
+        ),
         const SizedBox(height: 12),
         if (t.isConcrete) ...[
           if (!t.siteReady)

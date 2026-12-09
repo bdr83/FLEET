@@ -199,8 +199,8 @@ try {
   ok('إنشاء مهمة من النموذج وفتح صفحتها');
 
   await page.click('nav a:has-text("لوحة التوزيع")');
-  await page.locator('td a:has-text("WEB-001")').waitFor();
-  await page.locator('tr', { has: page.locator('a:has-text("WEB-001")') }).locator('button:has-text("إسناد")').click();
+  await page.locator('[data-testid=queue-card] a:has-text("WEB-001")').waitFor();
+  await page.locator('[data-testid=queue-card]', { has: page.locator('a:has-text("WEB-001")') }).locator('button:has-text("إسناد")').click();
   const wid = await page.locator('select[name=worker] option', { hasText: 'سالم السائق' }).getAttribute('value');
   await page.selectOption('select[name=worker]', wid);
   await shot(page, '04-assign');
