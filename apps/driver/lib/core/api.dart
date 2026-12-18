@@ -32,11 +32,12 @@ class TokenStore {
 /// Thin client for the fleet API. Refreshes the access token once on 401; a failed refresh signs the driver out.
 class Api {
   Api({http.Client? client, TokenStore? tokens, this.baseUrl = apiUrl})
-      : _http = client ?? http.Client(),
+      : client = client ?? http.Client(),
         tokens = tokens ?? TokenStore();
-  final http.Client _http;
+  /// The real network, or the demo backend on the phone (demo mode).
+  http.Client client;
   final TokenStore tokens;
-  /// Set at build time (API_URL); can be changed on the login screen for a pilot or test server.
+  /// Set at build time (API_URL).
   String baseUrl;
   String? _access, _refresh;
   void Function()? onSignedOut;
@@ -117,7 +118,7 @@ class Api {
     }
     http.Response res;
     try {
-      res = await http.Response.fromStream(await _http.send(req).timeout(const Duration(seconds: 25)));
+      res = await http.Response.fromStream(await client.send(req).timeout(const Duration(seconds: 25)));
     } catch (_) {
       throw ApiException(0, 'لا يوجد اتصال بالخادم');
     }

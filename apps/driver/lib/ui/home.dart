@@ -179,6 +179,7 @@ class _TodayTab extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 16),
+          if (s.isDemo) const DemoBanner(),
           if (s.offline) _Banner(icon: Icons.cloud_off, text: 'لا يوجد اتصال. تُحفظ أعمالك على الجهاز وتُرسل تلقائيًا (${s.queue.pending})'),
           if (s.error != null) _Banner(icon: Icons.error_outline, text: s.error!, error: true),
           if (s.queue.problems.isNotEmpty) _ProblemsCard(problems: s.queue.problems, onDismiss: s.dismissProblems),
