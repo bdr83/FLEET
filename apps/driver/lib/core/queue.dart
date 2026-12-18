@@ -76,6 +76,14 @@ class OpQueue {
 
   OpResult? resultOf(String opId) => _results[opId];
 
+  /// Drops everything waiting (leaving demo mode: none of it belongs to a real company).
+  Future<void> clear() async {
+    _entries = [];
+    _results.clear();
+    await store.save(_entries);
+    onChange?.call();
+  }
+
   /// Sends everything it can. Stops at the first network failure and keeps the rest for later.
   Future<void> flush() => _running ??= _flush().whenComplete(() => _running = null);
 

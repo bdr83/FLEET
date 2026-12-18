@@ -181,22 +181,48 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextButton(onPressed: () => setState(() { _step = 3; _error = null; }), child: const Text('رجوع')),
                 ],
                 if (_step == 0 || _step == 3) ...[
-                  const SizedBox(height: 24),
-                  TextButton.icon(
-                    onPressed: () => _server(context),
-                    icon: const Icon(Icons.dns_outlined, size: 18),
-                    label: Text('الخادم: ${Uri.parse(s.api.baseUrl).host}', textDirection: TextDirection.ltr),
+                  const SizedBox(height: 20),
+                  Row(children: [
+                    const Expanded(child: Divider()),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('أو', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                    const Expanded(child: Divider()),
+                  ]),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const Key('demo'),
+                    onPressed: _busy ? null : () => _run(() async {
+                      final ms = await s.startDemo();
+                      setState(() { _companies = ms; _step = 2; });
+                    }),
+                    icon: const Icon(Icons.play_circle_outline),
+                    label: const Text('جرّب النسخة التجريبية'),
                   ),
+                  const SizedBox(height: 6),
+                  Text('بيانات تجريبية لكل القطاعات، بلا حساب ولا اتصال بالخادم', textAlign: TextAlign.center,
+                      style: t.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ],
                 if (_step == 2) ...[
-                  Text('اختر الشركة', style: t.titleMedium),
+                  Text(s.isDemo ? 'النسخة التجريبية: اختر القطاع' : 'اختر الشركة', style: t.titleMedium),
+                  if (s.isDemo) Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text('مهام يوم كامل لسائق في هذا القطاع. جرّب كل الخطوات، ولا يُرسل شيء لأي شركة.',
+                        style: t.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  ),
                   const SizedBox(height: 8),
                   for (final m in _companies)
                     Card(child: ListTile(
+                      key: s.isDemo ? Key('demo-${m['tenant_id']}') : null,
                       title: Text(m['tenant_name'] ?? ''),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _busy ? null : () => _run(() => s.chooseCompany(m['tenant_id'])),
                     )),
+                  if (s.isDemo) TextButton(
+                    onPressed: _busy ? null : () async {
+                      await s.cancelDemo();
+                      setState(() { _step = 3; _companies = []; _error = null; });
+                    },
+                    child: const Text('رجوع'),
+                  ),
                 ],
               ]),
             ),
@@ -204,29 +230,6 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _server(BuildContext context) async {
-    final s = AppScope.of(context);
-    final c = TextEditingController(text: s.api.baseUrl);
-    final url = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('عنوان الخادم'),
-        content: TextField(controller: c, keyboardType: TextInputType.url, textDirection: TextDirection.ltr, decoration: const InputDecoration(hintText: 'https://api.example.com')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('حفظ')),
-        ],
-      ),
-    );
-    if (url == null) return;
-    try {
-      await s.setServer(url);
-      setState(() {});
-    } on FormatException catch (e) {
-      setState(() => _error = e.message);
-    }
   }
 
   /// Kuwaiti numbers may be typed without the country code.

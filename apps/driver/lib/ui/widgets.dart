@@ -211,3 +211,28 @@ int deliveryStep(DriverTask t) => switch ((t.status, t.stage)) {
       ('in_progress', _) => 4,
       _ => 5,
     };
+
+/// Shown while trying the demo: which sector, and a way back to the sector list.
+class DemoBanner extends StatelessWidget {
+  const DemoBanner({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      key: const Key('demo-banner'),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 6, 8),
+      decoration: BoxDecoration(color: cs.primary.withValues(alpha: .1), borderRadius: BorderRadius.circular(14), border: Border.all(color: cs.primary.withValues(alpha: .3))),
+      child: Row(children: [
+        Icon(Icons.play_circle_outline, color: cs.primary),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('النسخة التجريبية: ${s.demo?.sectorName ?? ''}', style: TextStyle(fontWeight: FontWeight.w700, color: cs.primary)),
+          Text('بيانات تجريبية، لا يُرسل شيء لأي شركة', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        ])),
+        TextButton(onPressed: s.signOut, child: const Text('قطاع آخر')),
+      ]),
+    );
+  }
+}

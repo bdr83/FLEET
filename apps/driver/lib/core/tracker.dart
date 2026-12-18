@@ -20,6 +20,12 @@ class Tracker {
 
   Future<void> init() async => _buffer = await store.load();
 
+  /// Drops the points not sent yet (leaving demo mode).
+  Future<void> clear() async {
+    _buffer = [];
+    await store.save(_buffer);
+  }
+
   /// Asks for permission when needed. Returns an Arabic message when tracking cannot start.
   Future<String?> start() async {
     if (_sub != null) return null;

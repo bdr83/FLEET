@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'api.dart';
 import 'config.dart';
+import 'demo.dart';
 import 'models.dart';
 import 'queue.dart';
 import 'tracker.dart';
@@ -40,19 +42,55 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Server address chosen on the login screen (pilot/test servers); falls back to the build-time API_URL.
-  Future<void> setServer(String url) async {
-    final u = url.trim().replaceAll(RegExp(r'/+$'), '');
-    final uri = Uri.tryParse(u);
-    if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http') || uri.host.isEmpty) throw const FormatException('عنوان غير صالح');
-    api.baseUrl = u;
-    await (await SharedPreferences.getInstance()).setString('server', u);
+  /// Demo mode: sample data on the phone, no server, nothing sent anywhere (see demo.dart).
+  DemoClient? demo;
+  bool get isDemo => demo != null;
+  http.Client? _network;
+
+  Future<void> _useDemo(String? sector) async {
+    final d = await DemoClient.load(sector: sector);
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('demo_state');
+    if (saved != null) d.restore(jsonDecode(saved) as Map<String, dynamic>);
+    d.onChange = (st) => unawaited(prefs.setString('demo_state', jsonEncode(st)));
+    _network ??= api.client;
+    api.client = d;
+    demo = d;
+  }
+
+  /// Starts demo mode from the login screen: returns the sample companies, one per sector, to pick from.
+  Future<List<Map<String, dynamic>>> startDemo() async {
+    await _useDemo(null);
+    final ms = await _afterLogin(await api.postPublic('/v1/auth/demo', const {}));
+    notifyListeners();
+    return ms;
+  }
+
+  /// Back to the real server, with nothing of the demo kept on the phone.
+  Future<void> _leaveDemo() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('demo_sector');
+    await prefs.remove('demo_state');
+    if (demo == null) return;
+    await queue.clear();
+    await tracker.clear();
+    queue.problems.clear();
+    api.client = _network ?? http.Client();
+    demo = null;
+  }
+
+  /// Leaves the demo's company picker without signing in.
+  Future<void> cancelDemo() async {
+    await _leaveDemo();
     notifyListeners();
   }
 
   Future<void> boot() async {
-    final saved = (await SharedPreferences.getInstance()).getString('server');
-    if (saved != null) api.baseUrl = saved;
+    final prefs = await SharedPreferences.getInstance();
+    // older versions let the driver type a server address on the login screen: the app now always uses its own
+    await prefs.remove('server');
+    final demoSector = prefs.getString('demo_sector');
+    if (demoSector != null) await _useDemo(demoSector);
     api.onSignedOut = () { worker = null; shift = null; tasks = []; notifyListeners(); };
     await queue.init();
     await tracker.init();
@@ -113,6 +151,8 @@ class AppState extends ChangeNotifier {
   String? _userToken;
   Future<void> chooseCompany(String tenantId) async {
     final r = await api.postPublic('/v1/auth/token', {'tenant_id': tenantId}, bearer: _userToken);
+    // remembered so that the demo is still on when the app is opened again (from the start of the day)
+    if (isDemo) await (await SharedPreferences.getInstance()).setString('demo_sector', tenantId);
     await api.setSession(r['access_token'], r['refresh_token']);
     _userToken = null;
     await refresh();
@@ -122,6 +162,7 @@ class AppState extends ChangeNotifier {
     await sync();
     await tracker.stop();
     await api.signOut();
+    await _leaveDemo();
     worker = null; shift = null; tasks = [];
     notifyListeners();
   }

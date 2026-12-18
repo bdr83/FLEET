@@ -3,7 +3,7 @@ import '../core/i18n.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// The driver's own page: who is signed in, language, sending status, server, sign out.
+/// The driver's own page: who is signed in, language, sending status, sign out.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -53,6 +53,10 @@ class ProfileScreen extends StatelessWidget {
           selected: {Lang.current},
           onSelectionChanged: (v) => s.setLang(v.first),
         ),
+        if (s.isDemo) ...[
+          const SizedBox(height: 12),
+          const DemoBanner(),
+        ],
         SectionTitle('الإرسال'),
         Card(
           child: Column(children: [
@@ -63,12 +67,6 @@ class ProfileScreen extends StatelessWidget {
               subtitle: Text(s.offline ? 'لا يوجد اتصال. تُحفظ أعمالك على الجهاز وتُرسل تلقائيًا' : 'تُرسل أعمالك تلقائيًا كل 20 ثانية'),
               trailing: TextButton(onPressed: s.sync, child: const Text('إرسال الآن')),
             ),
-            const Divider(indent: 16, endIndent: 16),
-            ListTile(
-              leading: Icon(Icons.dns_outlined, color: cs.onSurfaceVariant),
-              title: const Text('الخادم'),
-              subtitle: Ltr(Uri.parse(s.api.baseUrl).host),
-            ),
           ]),
         ),
         const SizedBox(height: 24),
@@ -76,7 +74,7 @@ class ProfileScreen extends StatelessWidget {
           style: OutlinedButton.styleFrom(foregroundColor: cs.error, side: BorderSide(color: cs.error.withValues(alpha: .4), width: 1.5)),
           onPressed: () => _signOut(context),
           icon: const Icon(Icons.logout),
-          label: const Text('تسجيل الخروج'),
+          label: Text(s.isDemo ? 'الخروج من النسخة التجريبية' : 'تسجيل الخروج'),
         ),
         const SizedBox(height: 16),
         Center(child: Text('Q8Hub Driver', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13, fontFamily: appFont))),
@@ -86,6 +84,8 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _signOut(BuildContext context) async {
     final s = AppScope.of(context);
+    // the demo keeps nothing worth asking about
+    if (s.isDemo) return s.signOut();
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
