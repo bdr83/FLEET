@@ -47,15 +47,37 @@ class _LoginScreenState extends State<LoginScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Icon(Icons.local_shipping_outlined, size: 56, color: brand),
-                const SizedBox(height: 12),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(key: const Key('lang'), onPressed: () => AppScope.of(context).setLang(Lang.en ? 'ar' : 'en'),
+                      icon: const Icon(Icons.translate, size: 18), label: Text(Lang.en ? 'العربية' : 'English', textDirection: TextDirection.ltr)),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [BoxShadow(color: brand.withValues(alpha: .3), blurRadius: 20, offset: const Offset(0, 8))],
+                    ),
+                    child: Image.asset('assets/logo.png', width: 88, height: 88, semanticLabel: 'Q8Hub'),
+                  ),
+                ),
+                const SizedBox(height: 18),
                 Text('تطبيق السائق', style: t.headlineSmall, textAlign: TextAlign.center),
-                Center(child: TextButton(key: const Key('lang'), onPressed: () => AppScope.of(context).setLang(Lang.en ? 'ar' : 'en'),
-                    child: Text(Lang.en ? 'العربية' : 'English', textDirection: TextDirection.ltr))),
-                const SizedBox(height: 20),
+                const SizedBox(height: 4),
+                Text('سجّل الدخول لاستلام مهامك اليوم', textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 28),
                 if (_error != null) ...[
-                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: Theme.of(context).colorScheme.errorContainer, borderRadius: BorderRadius.circular(12)),
+                    child: Row(children: [
+                      Icon(Icons.error_outline, size: 20, color: Theme.of(context).colorScheme.onErrorContainer),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer))),
+                    ]),
+                  ),
+                  const SizedBox(height: 14),
                 ],
                 if (_step == 3) ...[
                   TextField(
@@ -65,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     textDirection: TextDirection.ltr,
                     autocorrect: false,
                     autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
+                    decoration: const InputDecoration(labelText: 'البريد الإلكتروني', prefixIcon: Icon(Icons.alternate_email)),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -74,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: true,
                     textDirection: TextDirection.ltr,
                     autofillHints: const [AutofillHints.password],
-                    decoration: const InputDecoration(labelText: 'كلمة المرور'),
+                    decoration: const InputDecoration(labelText: 'كلمة المرور', prefixIcon: Icon(Icons.lock_outline)),
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
@@ -172,7 +194,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   for (final m in _companies)
                     Card(child: ListTile(
                       title: Text(m['tenant_name'] ?? ''),
-                      trailing: const Icon(Icons.chevron_left),
+                      trailing: const Icon(Icons.chevron_right),
                       onTap: _busy ? null : () => _run(() => s.chooseCompany(m['tenant_id'])),
                     )),
                 ],

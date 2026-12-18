@@ -4219,5 +4219,8 @@
 "يُعكس قيد الفاتورة في الدفاتر وتعود مهامها قابلة للفوترة. يبقى رقمها محفوظًا (لا فجوات في الترقيم).": "The invoice entry is reversed in the books and its tasks become billable again. Its number is kept (no gaps in numbering).",
 "يُفتح التسليم بعد الانطلاق من المستودع": "Delivery opens after leaving the warehouse",
 "يُنشأ للمستلم رمز تسليم من 4 أرقام ورابط تتبع، ويطلب السائق الرمز عند التسليم.": "A 4-digit delivery code and a tracking link are created for the recipient, and the driver asks for the code at delivery.",
-"يُولَّد تلقائيًا إن تُرك فارغًا": "Generated automatically if left empty"
+"يُولَّد تلقائيًا إن تُرك فارغًا": "Generated automatically if left empty",
+"بلا موعد": "No time window",
+"د.ك تحصيل": "KWD to collect",
+"بلا تحصيل": "Nothing to collect"
 }

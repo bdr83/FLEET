@@ -84,7 +84,7 @@ export function LoginForm({ phoneEnabled }: { phoneEnabled: boolean }) {
   return (
     <div className="login">
       <div className="card stack">
-        <div className="row spread"><h1>إدارة الأساطيل</h1><LangSwitch /></div>
+        <div className="row spread"><div className="brand" style={{ padding: 0 }}><span className="brand-mark" aria-hidden="true" /><div><div className="brand-name">Q8HUB</div><h1 style={{ fontSize: 22 }}>إدارة الأساطيل</h1></div></div><LangSwitch /></div>
         <ErrorBox error={error} />
         {step === 'email' && (
           <form className="form" onSubmit={login}>
